@@ -47,7 +47,7 @@ syntax region figletBraces matchgroup=figletBracket start="{" end="}" extend con
 syntax cluster figletExpr contains=figletComment,figletVariable,figletKey,figletString,figletConstant,figletNumber,figletCall,figletMap,figletBinding,figletUnion,figletDataLiteral
 syntax region figletMap matchgroup=figletBracket start="{" end="}" extend contained contains=@figletExpr
 syntax region figletCall matchgroup=figletBracket start="(" end=")" extend contained contains=figletOperator,@figletExpr
-syntax match figletOperator "\((\s*\)\@<=\h\w*" contained
+syntax match figletOperator "\((\s*\)\@<=\(\h\w*\|[-=!<>+*/]\+\(\s\|$\)\@=\)" contained
 syntax match figletBinding "\<as\>\ze\s\+|" contained
 syntax region figletDataLiteral matchgroup=figletDirective start="@data\>" end="[]}]\@<=" contained contains=figletDataGroup
 syntax region figletDataGroup matchgroup=figletBracket start="[[{]" end="[]}]" extend contained contains=figletComment,figletDataGroup,@figletValue

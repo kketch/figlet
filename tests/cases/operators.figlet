@@ -1,0 +1,13 @@
+// Symbols are another way to write the same operators
+@mode plan
+let compare = [(== 1 2) (!= 1 2) (> 1 2) (>= 1 2) (< 1 2) (<= 1 2)]
+let math = (+ (- 5 -1) (* 2 3) (/ 4 2))
+let named = (add (sub 5 -1) (mul 2 3) (div 4 2))
+if (and (> (len compare) 3) (
+  <= math 14 // on its own line
+))
+  = log { text: "{(+ 1 2)}" }
+
+@mode ui
+signal count = 0
+button @click=(set count (+ count 1)) a > b {(* count 2)}

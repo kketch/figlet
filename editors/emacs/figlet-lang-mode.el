@@ -41,6 +41,7 @@
   `(("\\(as\\)[ \t]+|" font-lock-keyword-face)
     ("\\(@data\\)\\_>" font-lock-keyword-face)
     (,(concat "([ \t]*\\(" figlet-lang--ident "\\)") font-lock-function-name-face)
+    ("([ \t]*\\([-=!<>+*/]+\\)\\(?:[ \t]\\|$\\)" font-lock-function-name-face)
     ,@figlet-lang--value-rules
     (,(concat "\\(" figlet-lang--path "\\)") font-lock-variable-name-face)))
 

@@ -8,6 +8,12 @@ const isUnary = (op: string): op is UnaryOp => /^(not|len)$/.test(op);
 const isBinary = (op: string): op is BinaryOp => /^(eq|ne|gte?|lte?|sub|mul|div)$/.test(op);
 const isVariadic = (op: string): op is VariadicOp => /^(and|or|add)$/.test(op);
 
+/** The operators that can also be written as a symbol. The tree only has their names. */
+const SYMBOLS: ReadonlyMap<string, BinaryOp | VariadicOp> = new Map<string, BinaryOp | VariadicOp>([
+  ['==', 'eq'], ['!=', 'ne'], ['>', 'gt'], ['>=', 'gte'], ['<', 'lt'], ['<=', 'lte'],
+  ['+', 'add'], ['-', 'sub'], ['*', 'mul'], ['/', 'div'],
+]);
+
 export const expr = (s: Scanner): Expr => s.nested(() => {
   const at = s.at();
   const value = primary(s, at);
@@ -90,7 +96,7 @@ export function key(s: Scanner): string {
 function call(s: Scanner, at: Pos): Expr {
   s.skipBlank();
   const opAt = s.at();
-  const op = s.expectIdent();
+  const op = operator(s);
   if (!isUnary(op) && !isBinary(op) && !isVariadic(op)) throw s.error('unknown-operator', `\`${op}\` is not an operator`, opAt);
 
   const args = s.until(')', () => expr(s));
@@ -101,6 +107,14 @@ function call(s: Scanner, at: Pos): Expr {
 
   const expected = isUnary(op) ? '1' : isBinary(op) ? '2' : 'at least 2';
   throw s.error('wrong-arity', `\`${op}\` takes ${expected} arguments, found ${args.length}`, opAt);
+}
+
+function operator(s: Scanner): string {
+  const text = s.takeWhile(/[=!<>+*/-]/);
+  if (!text) return s.expectIdent();
+  // `(-1 2)` would look like a negative number
+  if (s.peek() !== '' && !s.next(/[ \t\n\r]/)) throw s.unexpected('a space after the operator');
+  return SYMBOLS.get(text) ?? text;
 }
 
 export function number(s: Scanner): number {

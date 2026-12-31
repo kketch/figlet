@@ -16,6 +16,27 @@ fn arity(op: &str) -> Option<(usize, usize)> {
     })
 }
 
+/// The operators that can also be written as a symbol. The tree only has their names.
+fn symbol(text: &str) -> Option<&'static str> {
+    Some(match text {
+        "==" => "eq",
+        "!=" => "ne",
+        ">" => "gt",
+        ">=" => "gte",
+        "<" => "lt",
+        "<=" => "lte",
+        "+" => "add",
+        "-" => "sub",
+        "*" => "mul",
+        "/" => "div",
+        _ => return None,
+    })
+}
+
+fn is_symbol_char(c: char) -> bool {
+    "=!<>+-*/".contains(c)
+}
+
 impl Parser {
     pub(super) fn expr(&mut self) -> Result<Expr> {
         self.enter()?;
@@ -151,7 +172,7 @@ impl Parser {
         self.expect('(')?;
         self.skip_blank();
         let at = self.here();
-        let op = self.expect_ident()?;
+        let op = self.operator()?;
         let Some((min, max)) = arity(&op) else {
             return Err(Error::new(
                 "unknown-operator",
@@ -173,6 +194,18 @@ impl Parser {
             ));
         }
         Ok(ExprKind::Call { op, args })
+    }
+
+    fn operator(&mut self) -> Result<String> {
+        let text = self.take_while(is_symbol_char);
+        if text.is_empty() {
+            return self.expect_ident();
+        }
+        // `(-1 2)` would look like a negative number
+        if !matches!(self.peek(), None | Some(' ' | '\t' | '\n' | '\r')) {
+            return Err(self.unexpected("a space after the operator"));
+        }
+        Ok(symbol(&text).map_or(text, String::from))
     }
 
     pub(super) fn number(&mut self) -> Result<Value> {

@@ -16,7 +16,7 @@ type Issue = { id: int, title: str, comments: int, owner: str }
 = let (github.list_issues { repo: input.repo }) as |issues|
 
 = each issues as |issue|
-  if (gt issue.comments 5)
+  if (> issue.comments 5)
     = slack.send { to: issue.owner, text: "Hot issue: {issue.title}" }
 
 = return { notified: (len issues) }

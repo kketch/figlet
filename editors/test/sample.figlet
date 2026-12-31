@@ -45,3 +45,5 @@ Card title="A report"
   button @click=(set open
     (not open)) Flip // two lines
   p last
+  p {(>= (/ 4 2) count)} > 1
+  if (!= count 2) "a" else "b"

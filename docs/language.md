@@ -28,12 +28,14 @@ Operators come first, between parentheses:
 
 | | |
 |---|---|
-| `(eq a b)` `(ne a b)` | Compares any two values, including lists and maps |
-| `(gt a b)` `(gte a b)` `(lt a b)` `(lte a b)` | Numbers |
-| `(add a b c)` `(sub a b)` `(mul a b)` `(div a b)` | Numbers |
+| `(== a b)` `(!= a b)` | Compares any two values, including lists and maps |
+| `(> a b)` `(>= a b)` `(< a b)` `(<= a b)` | Numbers |
+| `(+ a b c)` `(- a b)` `(* a b)` `(/ a b)` | Numbers |
 | `(and a b c)` `(or a b c)` | Returns the value that decides the result, so `(or limit 10)` gives a default |
 | `(not a)` | |
 | `(len a)` | Items of a list, entries of a map or characters of a string |
+
+The symbols also have names: `eq` `ne` `gt` `gte` `lt` `lte` `add` `sub` `mul` `div`. `(gt a b)` is the same as `(> a b)`, down to the syntax tree. A symbol needs a space after it.
 
 Only `null` and `false` are false. `0` and `""` are values like any other: `(or 0 10)` is `0`.
 
@@ -101,7 +103,7 @@ A plan calls tools. It always ends: there are no loops other than over a list, a
 = let (github.list_issues { repo: input.repo, state: "open" }) as |issues|
 
 = each issues as |issue|
-  if (gt issue.comments (or input.min_comments 5))
+  if (> issue.comments (or input.min_comments 5))
     = slack.send { to: issue.owner, text: "Hot issue: {issue.title}" }
 
 = return { notified: (len issues) }

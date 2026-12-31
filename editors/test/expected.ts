@@ -54,6 +54,8 @@ export const expected: readonly Expected[] = [
   ...line(45, { 'button': 'tag', '@click': 'attribute', 'set': 'keyword', 'open': 'variable' }),
   ...line(46, { 'not': 'function', 'open': 'variable', 'Flip': 'text', '// two': 'comment' }),
   ...line(47, { 'p': 'tag', 'last': 'text' }),
+  ...line(48, { '>=': 'function', '/': 'function', '4': 'number', 'count': 'variable', '> 1': 'text' }),
+  ...line(49, { 'if': 'keyword', '!=': 'function', 'count': 'variable', 'a': 'string', 'else': 'keyword' }),
 ];
 
 /** Index of the word in its line. A `$` at the end stands for the last place it is in. */

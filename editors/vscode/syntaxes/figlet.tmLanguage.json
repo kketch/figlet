@@ -556,7 +556,7 @@
       ]
     },
     "call": {
-      "begin": "(\\()\\s*([A-Za-z_]\\w*)",
+      "begin": "(\\()\\s*([A-Za-z_]\\w*|[-=!<>+*/]+(?=\\s|$))",
       "beginCaptures": {
         "2": {
           "name": "keyword.operator.word.figlet"

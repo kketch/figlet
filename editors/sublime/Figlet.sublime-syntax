@@ -177,7 +177,7 @@ contexts:
       push:
         - match: '[\[{]'
           set: data-group
-    - match: '\(\s*({{ident}})'
+    - match: '\(\s*({{ident}}|[-=!<>+*/]+(?=\s|$))'
       captures:
         1: keyword.operator.word.figlet
       push: call
