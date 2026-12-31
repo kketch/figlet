@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup update stable && rustup default stable && rustup component add rustfmt clippy
+      - run: cargo fmt --all --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - name: Build the core for WebAssembly
+        run: rustup target add wasm32-unknown-unknown && cargo build -p figlet-core --target wasm32-unknown-unknown
+
+  figlite:
+    name: figlite (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: figlite/package-lock.json
+      - name: Build the Rust version, some tests compare with it
+        run: rustup update stable && cargo +stable build
+      - run: npm ci
+        working-directory: figlite
+      - run: npm run check
+        working-directory: figlite
+      - run: npm test
+        working-directory: figlite
+      - run: npm pack --dry-run
+        working-directory: figlite
+
+  editors:
+    name: Editors
+    # Emacs is recent enough from this version of Ubuntu
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: editors/test/package-lock.json
+      - run: sudo apt-get update && sudo apt-get install -y vim emacs-nox
+      - run: npm ci
+        working-directory: editors/test
+      - run: npm test
+        working-directory: editors/test
