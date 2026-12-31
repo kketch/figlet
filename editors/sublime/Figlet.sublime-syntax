@@ -1,0 +1,326 @@
+%YAML 1.2
+---
+name: Figlet
+scope: source.figlet
+version: 2
+file_extensions: [figlet]
+
+variables:
+  ident: '[A-Za-z_]\w*'
+  key: '[A-Za-z_][\w-]*'
+  prim: '(?:str|int|num|bool|any|null)\b'
+
+contexts:
+  # Each mode ends at the next one, so that a document can have any number of them
+  main:
+    - match: '^\s*(@mode)\s+(data)\b'
+      captures:
+        1: keyword.control.directive.figlet
+        2: storage.type.mode.figlet
+      push: data-mode
+    - match: '^\s*(@mode)\s+(schema)\b'
+      captures:
+        1: keyword.control.directive.figlet
+        2: storage.type.mode.figlet
+      push: schema-mode
+    - match: '^\s*(@mode)\s+(plan)\b(?:\s+({{ident}}))?'
+      captures:
+        1: keyword.control.directive.figlet
+        2: storage.type.mode.figlet
+        3: entity.name.function.plan.figlet
+      push: plan-mode
+    - match: '^\s*(@mode)\s+(ui)\b'
+      captures:
+        1: keyword.control.directive.figlet
+        2: storage.type.mode.figlet
+      push: ui-mode
+    - include: comments
+
+  end-of-mode:
+    - match: '^(?=@mode\b)'
+      pop: true
+
+  comments:
+    # Not in the middle of a word, for the URLs in text
+    - match: '(?:^|(?<=\s))//'
+      scope: punctuation.definition.comment.figlet
+      push:
+        - meta_scope: comment.line.double-slash.figlet
+        - match: '$'
+          pop: true
+
+  # Values
+
+  constants:
+    - match: '\b(?:true|false|null)\b'
+      scope: constant.language.figlet
+    - match: '(?<![\w.])-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?\b'
+      scope: constant.numeric.figlet
+
+  keys:
+    - match: '({{key}})(\?)?\s*(:)'
+      captures:
+        1: variable.other.property.figlet
+        2: keyword.operator.optional.figlet
+        3: punctuation.separator.key-value.figlet
+    - match: '("(?:[^"\\]|\\.)*")(\?)?\s*(:)'
+      captures:
+        1: string.quoted.double.key.figlet
+        2: keyword.operator.optional.figlet
+        3: punctuation.separator.key-value.figlet
+
+  escapes:
+    - match: '\\(?:["\\/{}bfnrt]|u[0-9A-Fa-f]{4})'
+      scope: constant.character.escape.figlet
+
+  plain-strings:
+    - match: '"'
+      push:
+        - meta_scope: string.quoted.double.figlet
+        - include: escapes
+        - match: '"'
+          pop: true
+
+  strings:
+    - match: '"'
+      push: string
+
+  string:
+    - meta_scope: string.quoted.double.figlet
+    - include: escapes
+    - include: interpolations
+    - match: '"'
+      pop: true
+
+  interpolations:
+    - match: '\{'
+      scope: punctuation.section.embedded.begin.figlet
+      push:
+        - meta_scope: meta.embedded.expression.figlet
+        - match: '\}'
+          scope: punctuation.section.embedded.end.figlet
+          pop: true
+        - include: expressions
+
+  data-mode:
+    - include: end-of-mode
+    - include: data
+
+  data:
+    - include: comments
+    - include: keys
+    - include: plain-strings
+    - include: constants
+
+  # Types
+
+  schema-mode:
+    - include: end-of-mode
+    - match: '^\s*(type)\s+([A-Z]\w*)\s*(=)'
+      captures:
+        1: storage.type.figlet
+        2: entity.name.type.figlet
+        3: keyword.operator.assignment.figlet
+    - include: types
+
+  types:
+    - include: comments
+    - match: '\{'
+      push:
+        - match: '\}'
+          pop: true
+        - include: types
+    - include: keys
+    - match: '\b(str|int|num)(\()'
+      captures:
+        1: support.type.figlet
+      push:
+        - match: '\)'
+          pop: true
+        - match: '\b({{ident}})\s*(=)'
+          captures:
+            1: variable.parameter.figlet
+            2: keyword.operator.assignment.figlet
+        - include: plain-strings
+        - include: constants
+    - match: '\b{{prim}}'
+      scope: support.type.figlet
+    - include: plain-strings
+    - include: constants
+    - match: '\b[A-Z]\w*\b'
+      scope: entity.name.type.figlet
+    - match: '\|'
+      scope: keyword.operator.union.figlet
+
+  type-headers:
+    - match: '^\s*(@(?:input|output|props))\b'
+      captures:
+        1: keyword.control.directive.figlet
+      push:
+        - match: '$'
+          pop: true
+        - include: types
+
+  # Expressions
+
+  expressions:
+    - include: comments
+    - match: '\b(as)\s+(\|)\s*({{ident}})\s*(\|)'
+      captures:
+        1: keyword.control.figlet
+        2: punctuation.definition.binding.figlet
+        3: variable.parameter.figlet
+        4: punctuation.definition.binding.figlet
+    - match: '(@data)\s*(?=[\[{])'
+      captures:
+        1: keyword.control.directive.figlet
+      push:
+        - match: '[\[{]'
+          set: data-group
+    - match: '\(\s*({{ident}})'
+      captures:
+        1: keyword.operator.word.figlet
+      push: call
+    - match: '\{'
+      push:
+        - match: '\}'
+          pop: true
+        - include: expressions
+    - include: keys
+    - include: strings
+    - include: constants
+    - match: '\b({{ident}})((?:\.{{ident}})*)'
+      captures:
+        1: variable.other.figlet
+        2: variable.other.property.figlet
+    - match: '\|'
+      scope: keyword.operator.union.figlet
+
+  call:
+    - match: '\)'
+      pop: true
+    - include: expressions
+
+  data-group:
+    - match: '[\]}]'
+      pop: true
+    - match: '[\[{]'
+      push: data-group
+    - include: data
+
+  # Plans
+
+  plan-mode:
+    - include: end-of-mode
+    - include: type-headers
+    - match: '^(\s*)(=)\s*(return)\s+(@ui)\b'
+      captures:
+        2: keyword.control.effect.figlet
+        3: keyword.control.figlet
+        4: keyword.control.directive.figlet
+      push:
+        - match: '^(?!\1\s+\S|\s*$)'
+          pop: true
+        - include: nodes
+    - match: '^\s*(=)\s*(let)\s*\(\s*([A-Za-z_][\w.]*)'
+      captures:
+        1: keyword.control.effect.figlet
+        2: keyword.control.figlet
+        3: entity.name.function.figlet
+      push: call
+    - match: '^\s*(=)\s*(each|parallel|await_approval|return)\b'
+      captures:
+        1: keyword.control.effect.figlet
+        2: keyword.control.figlet
+    - match: '^\s*(=)\s*([A-Za-z_][\w.]*)'
+      captures:
+        1: keyword.control.effect.figlet
+        2: entity.name.function.figlet
+    - match: '^\s*(let)\s+({{ident}})\s*(=)'
+      captures:
+        1: keyword.control.figlet
+        2: variable.other.constant.figlet
+        3: keyword.operator.assignment.figlet
+    - match: '^\s*(?:(else)\s+(if)|(if|else|match))\b'
+      captures:
+        1: keyword.control.figlet
+        2: keyword.control.figlet
+        3: keyword.control.figlet
+    - match: '^\s*({{prim}})|(\|)\s*({{prim}})(?!\|)'
+      captures:
+        1: support.type.figlet
+        2: keyword.operator.union.figlet
+        3: support.type.figlet
+    - include: expressions
+
+  # UI
+
+  ui-mode:
+    - include: end-of-mode
+    - include: type-headers
+    - match: '^\s*(signal)\s+({{ident}})\s*(=)'
+      captures:
+        1: storage.type.figlet
+        2: variable.other.signal.figlet
+        3: keyword.operator.assignment.figlet
+      push:
+        - match: '$'
+          pop: true
+        - include: expressions
+    - include: nodes
+
+  # The first word of a line says what the rest of it is
+  nodes:
+    - include: comments
+    - match: '\b(?:(else)\s+(if)|(if|each|else))\b(?![\w.=-])'
+      captures:
+        1: keyword.control.figlet
+        2: keyword.control.figlet
+        3: keyword.control.figlet
+      push:
+        - match: '$'
+          pop: true
+        - match: '\belse\b'
+          scope: keyword.control.figlet
+        - include: expressions
+    - match: '\b[A-Z]\w*'
+      scope: entity.name.type.component.figlet
+      push: node-content
+    - match: '\b([a-z][\w-]*)((?:\.[\w-]+)*)'
+      captures:
+        1: entity.name.tag.figlet
+        2: entity.other.attribute-name.class.figlet
+      push: node-content
+    - include: strings
+
+  node-content:
+    - match: '$'
+      pop: true
+    - include: comments
+    - match: '(?<=\s)(@[a-z]+)(=)(\()\s*({{ident}})\s*({{ident}})?'
+      captures:
+        1: entity.other.attribute-name.event.figlet
+        2: keyword.operator.assignment.figlet
+        4: keyword.control.action.figlet
+        5: variable.other.figlet
+      push: call
+    - match: '(?<=\s)({{key}})(=)(?=")'
+      captures:
+        1: entity.other.attribute-name.figlet
+        2: keyword.operator.assignment.figlet
+      push:
+        - match: '"'
+          set: string
+    - match: '(?<=\s)({{key}})(=)(?=\{)'
+      captures:
+        1: entity.other.attribute-name.figlet
+        2: keyword.operator.assignment.figlet
+    # Text in quotes, as long as they are around all of it
+    - match: '(?<=\s)(?="(?:[^"\\]|\\.)*"\s*(?://.*)?$)'
+      set:
+        - match: '$'
+          pop: true
+        - include: comments
+        - include: strings
+    - include: escapes
+    - include: interpolations
