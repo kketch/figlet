@@ -5,7 +5,9 @@
 
 pub mod ast;
 mod error;
+mod json_schema;
 mod parser;
 
 pub use error::{Error, Result};
+pub use json_schema::{ImportError, from_json_schema, to_json_schema, type_from_json_schema};
 pub use parser::parse;
