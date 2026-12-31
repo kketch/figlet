@@ -224,6 +224,9 @@ impl<'a> Checker<'a> {
                 for entry in entries {
                     match fields.iter().find(|field| field.name == entry.key) {
                         Some(field) => self.expect(&entry.value, &field.ty),
+                        None if fields.is_empty() => {
+                            self.infer(&entry.value);
+                        }
                         None => {
                             self.infer(&entry.value);
                             let message = format!("{expected} has no field `{}`", entry.key);
@@ -306,6 +309,8 @@ impl<'a> Checker<'a> {
         let mut types = Vec::new();
         for member in self.members(object) {
             match &member {
+                // `{}` is any map, nothing is known about its fields
+                Type::Object { fields } if fields.is_empty() => return Prim::Any.into(),
                 Type::Object { fields } => match fields.iter().find(|field| field.name == name) {
                     Some(field) => {
                         types.push(field.ty.clone());

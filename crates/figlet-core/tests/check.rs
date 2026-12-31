@@ -144,6 +144,13 @@ fn plans_return_their_output() {
 }
 
 #[test]
+fn a_type_without_fields_is_any_map() {
+    let plan = |body: &str| errors(&format!("@mode plan\n@output {{}}\n{body}\n"));
+    assert_eq!(plan("= return { anything: 1 }"), [""; 0]);
+    assert_eq!(plan("= return 1"), ["type-mismatch"]);
+}
+
+#[test]
 fn literals_respect_constraints() {
     let plan = |value: &str| {
         errors(&format!(
