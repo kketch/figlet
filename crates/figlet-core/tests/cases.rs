@@ -1,7 +1,7 @@
 //! Runs the documents in `tests/` at the root of the repository, figlite runs the same ones
 
 use figlet_core::ast::Pos;
-use figlet_core::parse;
+use figlet_core::{check, parse};
 use serde_json::Value;
 use std::fs;
 use std::path::PathBuf;
@@ -38,6 +38,7 @@ fn documents_parse_to_the_expected_tree() {
         let expected: Value =
             serde_json::from_str(&fs::read_to_string(&expected).unwrap()).unwrap();
         assert_eq!(tree, expected, "{}", path.display());
+        assert_eq!(check(&document, None), [], "{}", path.display());
     }
 }
 
