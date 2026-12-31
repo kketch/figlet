@@ -41,7 +41,7 @@ A document has one or more modes, which share the same values, expressions and i
 | `@mode plan` | Steps that call tools, and resume where they stopped | JavaScript |
 | `@mode ui` | Elements and components that follow signals | JavaScript |
 
-[The language](docs/language.md) describes all of it, and [SoundMode](docs/sound-mode.md) what comes next.
+[The language](docs/language.md) describes all of it, and [Sound](docs/sound.md) what comes next.
 
 Not to be confused with FIGlet, the program that draws large letters.
 

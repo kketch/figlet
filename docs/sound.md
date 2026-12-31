@@ -1,4 +1,4 @@
-# SoundMode
+# Sound
 
 A proposal, not implemented yet. It has two parts: plans that the type checker can vouch for, and the syntax that the most common agent code needs.
 
@@ -13,7 +13,6 @@ A proposal, not implemented yet. It has two parts: plans that the type checker c
 | `= parallel`, `= await_approval`, durable steps | Done |
 | Symbols for operators, `(> a b)` | Done |
 | `@mode sound plan`, `@tool` | To do |
-| Type checker in figlite | To do |
 | Reading JSON Schema in figlite | To do, done in Rust |
 | `paginate`, `concurrency=`, `on_err`, `retry` | To do |
 | Results of a `parallel` as a list | To do |
@@ -35,7 +34,7 @@ Today's checker lets through what it cannot be sure of. In a sound plan, that is
 - **`match` narrows.** In an arm, the value has the type of its pattern. Patterns can be any type: `Issue`, `[str]`, `int(min=0)`.
 - **Constraints have to follow from what is known.** An `int` is not accepted as an `int(min=0)`, a `match` can check it.
 - **Fields that a type does not mention can still be there**, with any value. A `{ a: str }` that comes from a tool is not accepted as a `{ a: str, b?: int }`.
-- **figlite checks the plan before running it**, and refuses to run one that fails.
+- **The checker is only in Rust.** `figlet check` runs before the plan does, figlite only validates the input and the results of the tools.
 
 To test the claim itself: generate random plans, keep the ones that pass, run them on random data of the right types, and require that no type error ever happens.
 
