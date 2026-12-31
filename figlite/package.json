@@ -1,0 +1,65 @@
+{
+  "name": "figlite",
+  "version": "0.1.0",
+  "description": "Figlet in TypeScript: parse documents, run durable plans, render reactive UI.",
+  "keywords": [
+    "figlet",
+    "language",
+    "workflow",
+    "durable-execution",
+    "json-schema",
+    "generative-ui",
+    "signals"
+  ],
+  "license": "MIT",
+  "author": "kketch",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kketch/figlet.git",
+    "directory": "figlite"
+  },
+  "bugs": {
+    "url": "https://github.com/kketch/figlet/issues"
+  },
+  "homepage": "https://github.com/kketch/figlet#readme",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./sqlite": {
+      "types": "./dist/sqlite.d.ts",
+      "default": "./dist/sqlite.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "tsc -p tsconfig.json && eslint .",
+    "test": "node --test --test-reporter=spec test/*.test.ts",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "alien-signals": "^3.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "jiti": "^2.7.0",
+    "linkedom": "^0.18.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.79.0"
+  }
+}
