@@ -1,0 +1,2 @@
+@mode schema
+type A = str(min=-1)

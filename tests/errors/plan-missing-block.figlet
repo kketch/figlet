@@ -1,0 +1,3 @@
+@mode plan
+= each input.items as |i|
+= log

@@ -1,0 +1,2 @@
+@mode plan
+slack.send { to: "a" }

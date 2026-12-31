@@ -1,0 +1,9 @@
+@mode data
+{
+  repo: "acme/api"
+  threshold: 5
+  tags: ["urgent" "backend"]
+  meta:
+    owner: "alice"
+    active: true
+}

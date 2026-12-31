@@ -1,0 +1,47 @@
+// A plan and its UI, checked against the same types
+@mode schema
+
+type Issue = {
+  id: int
+  title: str
+  state: "open" | "closed"
+  comments: int(min=0)
+  owner: str
+  labels?: [str]
+}
+
+type ReportParams = {
+  repo: str
+  min_comments?: int
+}
+
+@mode plan notify_owners
+@input ReportParams
+@output { notified: int }
+
+= let (github.list_issues { repo: input.repo, state: "open" }) as |issues|
+let count = 0
+
+= each issues as |i|
+  if (gt i.comments (or input.min_comments 5))
+    = slack.send { to: i.owner, text: "Hot issue: {i.title}" }
+    // Pure local state update or durable return
+
+= return { notified: (len issues) }
+
+@mode ui
+@props { percent: num, repo: str, can_edit: bool }
+
+signal expanded = false
+signal status = "View only"
+
+Card title="A small report"
+  p.ws-small Built: {props.percent}%
+  StatusChip label={status} outcome="success"
+
+  if props.can_edit
+    button.btn-primary @click=(run notify_owners { repo: props.repo })
+      "Notify Owners"
+
+  button.btn-ghost @click=(set expanded (not expanded))
+    if expanded "Hide Details" else "Show Details"

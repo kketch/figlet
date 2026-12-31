@@ -1,0 +1,3 @@
+@mode ui
+signal a = 1
+signal a = 2

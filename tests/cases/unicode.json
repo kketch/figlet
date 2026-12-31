@@ -1,0 +1,64 @@
+{
+  "figlet": "0.1",
+  "sections": [
+    {
+      "mode": "data",
+      "value": {
+        "é😀": "ü",
+        "key": "日本",
+        "last": 1
+      }
+    },
+    {
+      "mode": "ui",
+      "props": null,
+      "signals": [],
+      "body": [
+        {
+          "kind": "element",
+          "tag": "p",
+          "classes": [],
+          "attrs": [],
+          "events": [],
+          "children": [
+            {
+              "kind": "text",
+              "parts": [
+                "😀 ",
+                {
+                  "kind": "field",
+                  "object": {
+                    "kind": "name",
+                    "name": "props",
+                    "at": [
+                      5,
+                      6
+                    ]
+                  },
+                  "name": "name",
+                  "at": [
+                    5,
+                    6
+                  ]
+                },
+                " é"
+              ],
+              "at": [
+                5,
+                3
+              ]
+            }
+          ],
+          "at": [
+            5,
+            1
+          ]
+        }
+      ],
+      "at": [
+        4,
+        1
+      ]
+    }
+  ]
+}

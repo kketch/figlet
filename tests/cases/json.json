@@ -1,0 +1,32 @@
+{
+  "figlet": "0.1",
+  "sections": [
+    {
+      "mode": "data",
+      "value": {
+        "id": -12,
+        "big": 9007199254740991,
+        "ratio": 0.25,
+        "exp": 1500.0,
+        "zero": 0,
+        "text": "line\nbreak \"quoted\" é 😀 / {not an expression} // not a comment",
+        "empty": {},
+        "list": [
+          1,
+          [
+            2,
+            []
+          ],
+          {
+            "a": null
+          }
+        ],
+        "on": true,
+        "off": false,
+        "": "empty key",
+        "with space": "x",
+        "value-below": "ok"
+      }
+    }
+  ]
+}

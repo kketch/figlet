@@ -1,0 +1,26 @@
+@mode ui
+@props { rows: [{ id: int, name: str }], url: str }
+signal filter = ""
+signal count = 0
+signal open = true
+
+"Text with {count} and \{braces\}"
+section.panel.is-wide id="main" aria-label="Rows of {props.url}"
+  h2 Rows // a comment
+  a href={props.url} target="_blank" See https://example.com \{ok\} }
+  input value={filter} disabled={(not open)} @change=(set filter event.value)
+  form @submit=(emit "save" { filter: filter })
+    button type="submit" "Save"
+  button @click=(emit "close") "Close" now
+  button @click=(set count
+    (add count 1)) + {count}
+  my-element data-x="1"
+  br
+  each props.rows as |row|
+    if (eq row.name filter)
+      Row id={row.id} label="{row.name} ({row.id})"
+    else if open
+      p {row.name}
+    else
+      "Nothing"
+  if (gt count 9) "Many"

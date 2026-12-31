@@ -1,0 +1,6 @@
+@mode data
+{"id":-12,"big":9007199254740991,"ratio":0.25,"exp":1.5e3,"zero":-0,
+	"text":"line\nbreak \"quoted\" \u00e9 \ud83d\ude00 \/ {not an expression} // not a comment",
+	"empty":{},"list":[1,[2,[]],{"a":null}],"on":true,"off":false,
+	"":"empty key","with space":"x","value-below":
+ "ok"}

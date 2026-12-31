@@ -1,0 +1,18 @@
+@mode schema
+
+type Id = str(pattern="^[a-z]+$", min=1, max=20)
+type Percent = num(min=0, max=100)
+type Level = 1 | 2 | 3
+type Value = str | int | null
+type Flag = true | "auto"
+type Tree = {
+  id: Id
+  "display name"?: str
+  value: Value
+  level: Level, flag: Flag
+  children: [Tree]
+  kind:
+    "leaf"
+    | "branch"
+  extra?: { any-key: any, matrix: [[num]] }
+}

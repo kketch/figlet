@@ -1,0 +1,812 @@
+{
+  "figlet": "0.1",
+  "sections": [
+    {
+      "mode": "ui",
+      "props": {
+        "kind": "object",
+        "fields": [
+          {
+            "name": "rows",
+            "optional": false,
+            "type": {
+              "kind": "array",
+              "item": {
+                "kind": "object",
+                "fields": [
+                  {
+                    "name": "id",
+                    "optional": false,
+                    "type": {
+                      "kind": "prim",
+                      "name": "int",
+                      "constraints": {}
+                    }
+                  },
+                  {
+                    "name": "name",
+                    "optional": false,
+                    "type": {
+                      "kind": "prim",
+                      "name": "str",
+                      "constraints": {}
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "name": "url",
+            "optional": false,
+            "type": {
+              "kind": "prim",
+              "name": "str",
+              "constraints": {}
+            }
+          }
+        ]
+      },
+      "signals": [
+        {
+          "name": "filter",
+          "value": {
+            "kind": "literal",
+            "value": "",
+            "at": [
+              3,
+              17
+            ]
+          },
+          "at": [
+            3,
+            1
+          ]
+        },
+        {
+          "name": "count",
+          "value": {
+            "kind": "literal",
+            "value": 0,
+            "at": [
+              4,
+              16
+            ]
+          },
+          "at": [
+            4,
+            1
+          ]
+        },
+        {
+          "name": "open",
+          "value": {
+            "kind": "literal",
+            "value": true,
+            "at": [
+              5,
+              15
+            ]
+          },
+          "at": [
+            5,
+            1
+          ]
+        }
+      ],
+      "body": [
+        {
+          "kind": "text",
+          "parts": [
+            "Text with ",
+            {
+              "kind": "name",
+              "name": "count",
+              "at": [
+                7,
+                13
+              ]
+            },
+            " and {braces}"
+          ],
+          "at": [
+            7,
+            1
+          ]
+        },
+        {
+          "kind": "element",
+          "tag": "section",
+          "classes": [
+            "panel",
+            "is-wide"
+          ],
+          "attrs": [
+            {
+              "name": "id",
+              "value": {
+                "kind": "literal",
+                "value": "main",
+                "at": [
+                  8,
+                  26
+                ]
+              }
+            },
+            {
+              "name": "aria-label",
+              "value": {
+                "kind": "string",
+                "parts": [
+                  "Rows of ",
+                  {
+                    "kind": "field",
+                    "object": {
+                      "kind": "name",
+                      "name": "props",
+                      "at": [
+                        8,
+                        54
+                      ]
+                    },
+                    "name": "url",
+                    "at": [
+                      8,
+                      54
+                    ]
+                  }
+                ],
+                "at": [
+                  8,
+                  44
+                ]
+              }
+            }
+          ],
+          "events": [],
+          "children": [
+            {
+              "kind": "element",
+              "tag": "h2",
+              "classes": [],
+              "attrs": [],
+              "events": [],
+              "children": [
+                {
+                  "kind": "text",
+                  "parts": [
+                    "Rows"
+                  ],
+                  "at": [
+                    9,
+                    6
+                  ]
+                }
+              ],
+              "at": [
+                9,
+                3
+              ]
+            },
+            {
+              "kind": "element",
+              "tag": "a",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "href",
+                  "value": {
+                    "kind": "field",
+                    "object": {
+                      "kind": "name",
+                      "name": "props",
+                      "at": [
+                        10,
+                        11
+                      ]
+                    },
+                    "name": "url",
+                    "at": [
+                      10,
+                      11
+                    ]
+                  }
+                },
+                {
+                  "name": "target",
+                  "value": {
+                    "kind": "literal",
+                    "value": "_blank",
+                    "at": [
+                      10,
+                      29
+                    ]
+                  }
+                }
+              ],
+              "events": [],
+              "children": [
+                {
+                  "kind": "text",
+                  "parts": [
+                    "See https://example.com {ok} }"
+                  ],
+                  "at": [
+                    10,
+                    38
+                  ]
+                }
+              ],
+              "at": [
+                10,
+                3
+              ]
+            },
+            {
+              "kind": "element",
+              "tag": "input",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "value",
+                  "value": {
+                    "kind": "name",
+                    "name": "filter",
+                    "at": [
+                      11,
+                      16
+                    ]
+                  }
+                },
+                {
+                  "name": "disabled",
+                  "value": {
+                    "kind": "call",
+                    "op": "not",
+                    "args": [
+                      {
+                        "kind": "name",
+                        "name": "open",
+                        "at": [
+                          11,
+                          39
+                        ]
+                      }
+                    ],
+                    "at": [
+                      11,
+                      34
+                    ]
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "name": "change",
+                  "action": {
+                    "kind": "set",
+                    "signal": "filter",
+                    "value": {
+                      "kind": "field",
+                      "object": {
+                        "kind": "name",
+                        "name": "event",
+                        "at": [
+                          11,
+                          66
+                        ]
+                      },
+                      "name": "value",
+                      "at": [
+                        11,
+                        66
+                      ]
+                    },
+                    "at": [
+                      11,
+                      54
+                    ]
+                  }
+                }
+              ],
+              "children": [],
+              "at": [
+                11,
+                3
+              ]
+            },
+            {
+              "kind": "element",
+              "tag": "form",
+              "classes": [],
+              "attrs": [],
+              "events": [
+                {
+                  "name": "submit",
+                  "action": {
+                    "kind": "emit",
+                    "event": "save",
+                    "payload": {
+                      "kind": "map",
+                      "entries": [
+                        {
+                          "key": "filter",
+                          "value": {
+                            "kind": "name",
+                            "name": "filter",
+                            "at": [
+                              12,
+                              39
+                            ]
+                          }
+                        }
+                      ],
+                      "at": [
+                        12,
+                        29
+                      ]
+                    },
+                    "at": [
+                      12,
+                      16
+                    ]
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "tag": "button",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "type",
+                      "value": {
+                        "kind": "literal",
+                        "value": "submit",
+                        "at": [
+                          13,
+                          17
+                        ]
+                      }
+                    }
+                  ],
+                  "events": [],
+                  "children": [
+                    {
+                      "kind": "text",
+                      "parts": [
+                        "Save"
+                      ],
+                      "at": [
+                        13,
+                        26
+                      ]
+                    }
+                  ],
+                  "at": [
+                    13,
+                    5
+                  ]
+                }
+              ],
+              "at": [
+                12,
+                3
+              ]
+            },
+            {
+              "kind": "element",
+              "tag": "button",
+              "classes": [],
+              "attrs": [],
+              "events": [
+                {
+                  "name": "click",
+                  "action": {
+                    "kind": "emit",
+                    "event": "close",
+                    "payload": null,
+                    "at": [
+                      14,
+                      17
+                    ]
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "text",
+                  "parts": [
+                    "\"Close\" now"
+                  ],
+                  "at": [
+                    14,
+                    32
+                  ]
+                }
+              ],
+              "at": [
+                14,
+                3
+              ]
+            },
+            {
+              "kind": "element",
+              "tag": "button",
+              "classes": [],
+              "attrs": [],
+              "events": [
+                {
+                  "name": "click",
+                  "action": {
+                    "kind": "set",
+                    "signal": "count",
+                    "value": {
+                      "kind": "call",
+                      "op": "add",
+                      "args": [
+                        {
+                          "kind": "name",
+                          "name": "count",
+                          "at": [
+                            16,
+                            10
+                          ]
+                        },
+                        {
+                          "kind": "literal",
+                          "value": 1,
+                          "at": [
+                            16,
+                            16
+                          ]
+                        }
+                      ],
+                      "at": [
+                        16,
+                        5
+                      ]
+                    },
+                    "at": [
+                      15,
+                      17
+                    ]
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "text",
+                  "parts": [
+                    "+ ",
+                    {
+                      "kind": "name",
+                      "name": "count",
+                      "at": [
+                        16,
+                        23
+                      ]
+                    }
+                  ],
+                  "at": [
+                    16,
+                    20
+                  ]
+                }
+              ],
+              "at": [
+                15,
+                3
+              ]
+            },
+            {
+              "kind": "element",
+              "tag": "my-element",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "data-x",
+                  "value": {
+                    "kind": "literal",
+                    "value": "1",
+                    "at": [
+                      17,
+                      21
+                    ]
+                  }
+                }
+              ],
+              "events": [],
+              "children": [],
+              "at": [
+                17,
+                3
+              ]
+            },
+            {
+              "kind": "element",
+              "tag": "br",
+              "classes": [],
+              "attrs": [],
+              "events": [],
+              "children": [],
+              "at": [
+                18,
+                3
+              ]
+            },
+            {
+              "kind": "each",
+              "items": {
+                "kind": "field",
+                "object": {
+                  "kind": "name",
+                  "name": "props",
+                  "at": [
+                    19,
+                    8
+                  ]
+                },
+                "name": "rows",
+                "at": [
+                  19,
+                  8
+                ]
+              },
+              "bind": "row",
+              "body": [
+                {
+                  "kind": "if",
+                  "test": {
+                    "kind": "call",
+                    "op": "eq",
+                    "args": [
+                      {
+                        "kind": "field",
+                        "object": {
+                          "kind": "name",
+                          "name": "row",
+                          "at": [
+                            20,
+                            12
+                          ]
+                        },
+                        "name": "name",
+                        "at": [
+                          20,
+                          12
+                        ]
+                      },
+                      {
+                        "kind": "name",
+                        "name": "filter",
+                        "at": [
+                          20,
+                          21
+                        ]
+                      }
+                    ],
+                    "at": [
+                      20,
+                      8
+                    ]
+                  },
+                  "then": [
+                    {
+                      "kind": "component",
+                      "name": "Row",
+                      "attrs": [
+                        {
+                          "name": "id",
+                          "value": {
+                            "kind": "field",
+                            "object": {
+                              "kind": "name",
+                              "name": "row",
+                              "at": [
+                                21,
+                                15
+                              ]
+                            },
+                            "name": "id",
+                            "at": [
+                              21,
+                              15
+                            ]
+                          }
+                        },
+                        {
+                          "name": "label",
+                          "value": {
+                            "kind": "string",
+                            "parts": [
+                              {
+                                "kind": "field",
+                                "object": {
+                                  "kind": "name",
+                                  "name": "row",
+                                  "at": [
+                                    21,
+                                    31
+                                  ]
+                                },
+                                "name": "name",
+                                "at": [
+                                  21,
+                                  31
+                                ]
+                              },
+                              " (",
+                              {
+                                "kind": "field",
+                                "object": {
+                                  "kind": "name",
+                                  "name": "row",
+                                  "at": [
+                                    21,
+                                    43
+                                  ]
+                                },
+                                "name": "id",
+                                "at": [
+                                  21,
+                                  43
+                                ]
+                              },
+                              ")"
+                            ],
+                            "at": [
+                              21,
+                              29
+                            ]
+                          }
+                        }
+                      ],
+                      "children": [],
+                      "at": [
+                        21,
+                        7
+                      ]
+                    }
+                  ],
+                  "else": [
+                    {
+                      "kind": "if",
+                      "test": {
+                        "kind": "name",
+                        "name": "open",
+                        "at": [
+                          22,
+                          13
+                        ]
+                      },
+                      "then": [
+                        {
+                          "kind": "element",
+                          "tag": "p",
+                          "classes": [],
+                          "attrs": [],
+                          "events": [],
+                          "children": [
+                            {
+                              "kind": "text",
+                              "parts": [
+                                {
+                                  "kind": "field",
+                                  "object": {
+                                    "kind": "name",
+                                    "name": "row",
+                                    "at": [
+                                      23,
+                                      10
+                                    ]
+                                  },
+                                  "name": "name",
+                                  "at": [
+                                    23,
+                                    10
+                                  ]
+                                }
+                              ],
+                              "at": [
+                                23,
+                                9
+                              ]
+                            }
+                          ],
+                          "at": [
+                            23,
+                            7
+                          ]
+                        }
+                      ],
+                      "else": [
+                        {
+                          "kind": "text",
+                          "parts": [
+                            "Nothing"
+                          ],
+                          "at": [
+                            25,
+                            7
+                          ]
+                        }
+                      ],
+                      "at": [
+                        22,
+                        10
+                      ]
+                    }
+                  ],
+                  "at": [
+                    20,
+                    5
+                  ]
+                }
+              ],
+              "at": [
+                19,
+                3
+              ]
+            },
+            {
+              "kind": "if",
+              "test": {
+                "kind": "call",
+                "op": "gt",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "count",
+                    "at": [
+                      26,
+                      10
+                    ]
+                  },
+                  {
+                    "kind": "literal",
+                    "value": 9,
+                    "at": [
+                      26,
+                      16
+                    ]
+                  }
+                ],
+                "at": [
+                  26,
+                  6
+                ]
+              },
+              "then": [
+                {
+                  "kind": "text",
+                  "parts": [
+                    "Many"
+                  ],
+                  "at": [
+                    26,
+                    19
+                  ]
+                }
+              ],
+              "else": [],
+              "at": [
+                26,
+                3
+              ]
+            }
+          ],
+          "at": [
+            8,
+            1
+          ]
+        }
+      ],
+      "at": [
+        1,
+        1
+      ]
+    }
+  ]
+}

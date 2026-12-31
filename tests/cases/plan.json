@@ -1,0 +1,1080 @@
+{
+  "figlet": "0.1",
+  "sections": [
+    {
+      "mode": "schema",
+      "types": [
+        {
+          "name": "Order",
+          "type": {
+            "kind": "object",
+            "fields": [
+              {
+                "name": "id",
+                "optional": false,
+                "type": {
+                  "kind": "prim",
+                  "name": "str",
+                  "constraints": {}
+                }
+              },
+              {
+                "name": "status",
+                "optional": false,
+                "type": {
+                  "kind": "union",
+                  "members": [
+                    {
+                      "kind": "literal",
+                      "value": "new"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": "paid"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": "lost"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "total",
+                "optional": false,
+                "type": {
+                  "kind": "prim",
+                  "name": "num",
+                  "constraints": {}
+                }
+              },
+              {
+                "name": "note",
+                "optional": false,
+                "type": {
+                  "kind": "union",
+                  "members": [
+                    {
+                      "kind": "prim",
+                      "name": "str",
+                      "constraints": {}
+                    },
+                    {
+                      "kind": "prim",
+                      "name": "int",
+                      "constraints": {}
+                    },
+                    {
+                      "kind": "prim",
+                      "name": "null",
+                      "constraints": {}
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "at": [
+            2,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "plan",
+      "name": "triage",
+      "input": {
+        "kind": "object",
+        "fields": [
+          {
+            "name": "orders",
+            "optional": false,
+            "type": {
+              "kind": "array",
+              "item": {
+                "kind": "ref",
+                "name": "Order",
+                "at": [
+                  10,
+                  19
+                ]
+              }
+            }
+          },
+          {
+            "name": "limit",
+            "optional": true,
+            "type": {
+              "kind": "prim",
+              "name": "int",
+              "constraints": {}
+            }
+          }
+        ]
+      },
+      "output": null,
+      "body": [
+        {
+          "kind": "let",
+          "name": "max",
+          "value": {
+            "kind": "call",
+            "op": "or",
+            "args": [
+              {
+                "kind": "field",
+                "object": {
+                  "kind": "name",
+                  "name": "input",
+                  "at": [
+                    12,
+                    15
+                  ]
+                },
+                "name": "limit",
+                "at": [
+                  12,
+                  15
+                ]
+              },
+              {
+                "kind": "literal",
+                "value": 3,
+                "at": [
+                  12,
+                  27
+                ]
+              }
+            ],
+            "at": [
+              12,
+              11
+            ]
+          },
+          "at": [
+            12,
+            1
+          ]
+        },
+        {
+          "kind": "let",
+          "name": "first",
+          "value": {
+            "kind": "index",
+            "object": {
+              "kind": "field",
+              "object": {
+                "kind": "name",
+                "name": "input",
+                "at": [
+                  13,
+                  13
+                ]
+              },
+              "name": "orders",
+              "at": [
+                13,
+                13
+              ]
+            },
+            "index": {
+              "kind": "literal",
+              "value": 0,
+              "at": [
+                13,
+                26
+              ]
+            },
+            "at": [
+              13,
+              13
+            ]
+          },
+          "at": [
+            13,
+            1
+          ]
+        },
+        {
+          "kind": "let",
+          "name": "labels",
+          "value": {
+            "kind": "literal",
+            "value": {
+              "new": "New",
+              "paid": "Paid"
+            },
+            "at": [
+              14,
+              14
+            ]
+          },
+          "at": [
+            14,
+            1
+          ]
+        },
+        {
+          "kind": "each",
+          "id": "s1",
+          "parallel": true,
+          "items": {
+            "kind": "field",
+            "object": {
+              "kind": "name",
+              "name": "input",
+              "at": [
+                16,
+                12
+              ]
+            },
+            "name": "orders",
+            "at": [
+              16,
+              12
+            ]
+          },
+          "bind": "order",
+          "body": [
+            {
+              "kind": "match",
+              "value": {
+                "kind": "field",
+                "object": {
+                  "kind": "name",
+                  "name": "order",
+                  "at": [
+                    17,
+                    9
+                  ]
+                },
+                "name": "status",
+                "at": [
+                  17,
+                  9
+                ]
+              },
+              "arms": [
+                {
+                  "patterns": [
+                    {
+                      "kind": "literal",
+                      "value": "new"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": "paid"
+                    }
+                  ],
+                  "body": [
+                    {
+                      "kind": "call",
+                      "id": "s2",
+                      "tool": "crm.update",
+                      "args": {
+                        "kind": "map",
+                        "entries": [
+                          {
+                            "key": "id",
+                            "value": {
+                              "kind": "field",
+                              "object": {
+                                "kind": "name",
+                                "name": "order",
+                                "at": [
+                                  19,
+                                  26
+                                ]
+                              },
+                              "name": "id",
+                              "at": [
+                                19,
+                                26
+                              ]
+                            }
+                          },
+                          {
+                            "key": "label",
+                            "value": {
+                              "kind": "index",
+                              "object": {
+                                "kind": "name",
+                                "name": "labels",
+                                "at": [
+                                  19,
+                                  42
+                                ]
+                              },
+                              "index": {
+                                "kind": "literal",
+                                "value": "new",
+                                "at": [
+                                  19,
+                                  49
+                                ]
+                              },
+                              "at": [
+                                19,
+                                42
+                              ]
+                            }
+                          }
+                        ],
+                        "at": [
+                          19,
+                          20
+                        ]
+                      },
+                      "bind": null,
+                      "at": [
+                        19,
+                        7
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "patterns": [
+                    {
+                      "kind": "literal",
+                      "value": "lost"
+                    }
+                  ],
+                  "body": [
+                    {
+                      "kind": "call",
+                      "id": "s3",
+                      "tool": "crm.archive",
+                      "args": {
+                        "kind": "map",
+                        "entries": [
+                          {
+                            "key": "id",
+                            "value": {
+                              "kind": "field",
+                              "object": {
+                                "kind": "name",
+                                "name": "order",
+                                "at": [
+                                  21,
+                                  27
+                                ]
+                              },
+                              "name": "id",
+                              "at": [
+                                21,
+                                27
+                              ]
+                            }
+                          }
+                        ],
+                        "at": [
+                          21,
+                          21
+                        ]
+                      },
+                      "bind": null,
+                      "at": [
+                        21,
+                        7
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "else": null,
+              "at": [
+                17,
+                3
+              ]
+            }
+          ],
+          "at": [
+            16,
+            1
+          ]
+        },
+        {
+          "kind": "each",
+          "id": "s4",
+          "parallel": false,
+          "items": {
+            "kind": "field",
+            "object": {
+              "kind": "name",
+              "name": "input",
+              "at": [
+                23,
+                8
+              ]
+            },
+            "name": "orders",
+            "at": [
+              23,
+              8
+            ]
+          },
+          "bind": "order",
+          "body": [
+            {
+              "kind": "if",
+              "test": {
+                "kind": "call",
+                "op": "and",
+                "args": [
+                  {
+                    "kind": "call",
+                    "op": "gte",
+                    "args": [
+                      {
+                        "kind": "field",
+                        "object": {
+                          "kind": "name",
+                          "name": "order",
+                          "at": [
+                            24,
+                            16
+                          ]
+                        },
+                        "name": "total",
+                        "at": [
+                          24,
+                          16
+                        ]
+                      },
+                      {
+                        "kind": "literal",
+                        "value": 100,
+                        "at": [
+                          24,
+                          28
+                        ]
+                      }
+                    ],
+                    "at": [
+                      24,
+                      11
+                    ]
+                  },
+                  {
+                    "kind": "call",
+                    "op": "not",
+                    "args": [
+                      {
+                        "kind": "call",
+                        "op": "eq",
+                        "args": [
+                          {
+                            "kind": "field",
+                            "object": {
+                              "kind": "name",
+                              "name": "order",
+                              "at": [
+                                24,
+                                42
+                              ]
+                            },
+                            "name": "status",
+                            "at": [
+                              24,
+                              42
+                            ]
+                          },
+                          {
+                            "kind": "literal",
+                            "value": "lost",
+                            "at": [
+                              24,
+                              55
+                            ]
+                          }
+                        ],
+                        "at": [
+                          24,
+                          38
+                        ]
+                      }
+                    ],
+                    "at": [
+                      24,
+                      33
+                    ]
+                  }
+                ],
+                "at": [
+                  24,
+                  6
+                ]
+              },
+              "then": [
+                {
+                  "kind": "approval",
+                  "id": "s5",
+                  "prompt": {
+                    "kind": "string",
+                    "parts": [
+                      "Refund ",
+                      {
+                        "kind": "field",
+                        "object": {
+                          "kind": "name",
+                          "name": "order",
+                          "at": [
+                            25,
+                            31
+                          ]
+                        },
+                        "name": "id",
+                        "at": [
+                          25,
+                          31
+                        ]
+                      },
+                      " (",
+                      {
+                        "kind": "call",
+                        "op": "add",
+                        "args": [
+                          {
+                            "kind": "field",
+                            "object": {
+                              "kind": "name",
+                              "name": "order",
+                              "at": [
+                                25,
+                                48
+                              ]
+                            },
+                            "name": "total",
+                            "at": [
+                              25,
+                              48
+                            ]
+                          },
+                          {
+                            "kind": "literal",
+                            "value": 0.5,
+                            "at": [
+                              25,
+                              60
+                            ]
+                          }
+                        ],
+                        "at": [
+                          25,
+                          43
+                        ]
+                      },
+                      ")?"
+                    ],
+                    "at": [
+                      25,
+                      22
+                    ]
+                  },
+                  "bind": "approved",
+                  "at": [
+                    25,
+                    5
+                  ]
+                },
+                {
+                  "kind": "if",
+                  "test": {
+                    "kind": "name",
+                    "name": "approved",
+                    "at": [
+                      26,
+                      8
+                    ]
+                  },
+                  "then": [
+                    {
+                      "kind": "call",
+                      "id": "s6",
+                      "tool": "billing.refund",
+                      "args": {
+                        "kind": "map",
+                        "entries": [
+                          {
+                            "key": "id",
+                            "value": {
+                              "kind": "field",
+                              "object": {
+                                "kind": "name",
+                                "name": "order",
+                                "at": [
+                                  28,
+                                  13
+                                ]
+                              },
+                              "name": "id",
+                              "at": [
+                                28,
+                                13
+                              ]
+                            }
+                          },
+                          {
+                            "key": "amount",
+                            "value": {
+                              "kind": "call",
+                              "op": "sub",
+                              "args": [
+                                {
+                                  "kind": "call",
+                                  "op": "mul",
+                                  "args": [
+                                    {
+                                      "kind": "field",
+                                      "object": {
+                                        "kind": "name",
+                                        "name": "order",
+                                        "at": [
+                                          29,
+                                          27
+                                        ]
+                                      },
+                                      "name": "total",
+                                      "at": [
+                                        29,
+                                        27
+                                      ]
+                                    },
+                                    {
+                                      "kind": "literal",
+                                      "value": 2,
+                                      "at": [
+                                        29,
+                                        39
+                                      ]
+                                    }
+                                  ],
+                                  "at": [
+                                    29,
+                                    22
+                                  ]
+                                },
+                                {
+                                  "kind": "call",
+                                  "op": "div",
+                                  "args": [
+                                    {
+                                      "kind": "field",
+                                      "object": {
+                                        "kind": "name",
+                                        "name": "order",
+                                        "at": [
+                                          29,
+                                          47
+                                        ]
+                                      },
+                                      "name": "total",
+                                      "at": [
+                                        29,
+                                        47
+                                      ]
+                                    },
+                                    {
+                                      "kind": "literal",
+                                      "value": 1,
+                                      "at": [
+                                        29,
+                                        59
+                                      ]
+                                    }
+                                  ],
+                                  "at": [
+                                    29,
+                                    42
+                                  ]
+                                }
+                              ],
+                              "at": [
+                                29,
+                                17
+                              ]
+                            }
+                          }
+                        ],
+                        "at": [
+                          27,
+                          29
+                        ]
+                      },
+                      "bind": "refund",
+                      "at": [
+                        27,
+                        7
+                      ]
+                    },
+                    {
+                      "kind": "call",
+                      "id": "s7",
+                      "tool": "log",
+                      "args": {
+                        "kind": "map",
+                        "entries": [
+                          {
+                            "key": "refund",
+                            "value": {
+                              "kind": "name",
+                              "name": "refund",
+                              "at": [
+                                31,
+                                23
+                              ]
+                            }
+                          }
+                        ],
+                        "at": [
+                          31,
+                          13
+                        ]
+                      },
+                      "bind": null,
+                      "at": [
+                        31,
+                        7
+                      ]
+                    }
+                  ],
+                  "else": [],
+                  "at": [
+                    26,
+                    5
+                  ]
+                }
+              ],
+              "else": [
+                {
+                  "kind": "if",
+                  "test": {
+                    "kind": "call",
+                    "op": "eq",
+                    "args": [
+                      {
+                        "kind": "name",
+                        "name": "max",
+                        "at": [
+                          32,
+                          15
+                        ]
+                      },
+                      {
+                        "kind": "literal",
+                        "value": 0,
+                        "at": [
+                          32,
+                          19
+                        ]
+                      }
+                    ],
+                    "at": [
+                      32,
+                      11
+                    ]
+                  },
+                  "then": [
+                    {
+                      "kind": "call",
+                      "id": "s8",
+                      "tool": "ping",
+                      "args": null,
+                      "bind": null,
+                      "at": [
+                        33,
+                        5
+                      ]
+                    }
+                  ],
+                  "else": [
+                    {
+                      "kind": "match",
+                      "value": {
+                        "kind": "field",
+                        "object": {
+                          "kind": "name",
+                          "name": "order",
+                          "at": [
+                            35,
+                            11
+                          ]
+                        },
+                        "name": "note",
+                        "at": [
+                          35,
+                          11
+                        ]
+                      },
+                      "arms": [
+                        {
+                          "patterns": [
+                            {
+                              "kind": "prim",
+                              "name": "str",
+                              "constraints": {}
+                            }
+                          ],
+                          "body": [
+                            {
+                              "kind": "call",
+                              "id": "s9",
+                              "tool": "log",
+                              "args": {
+                                "kind": "map",
+                                "entries": [
+                                  {
+                                    "key": "note",
+                                    "value": {
+                                      "kind": "field",
+                                      "object": {
+                                        "kind": "name",
+                                        "name": "order",
+                                        "at": [
+                                          37,
+                                          23
+                                        ]
+                                      },
+                                      "name": "note",
+                                      "at": [
+                                        37,
+                                        23
+                                      ]
+                                    }
+                                  }
+                                ],
+                                "at": [
+                                  37,
+                                  15
+                                ]
+                              },
+                              "bind": null,
+                              "at": [
+                                37,
+                                9
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "else": [
+                        {
+                          "kind": "call",
+                          "id": "s10",
+                          "tool": "log",
+                          "args": {
+                            "kind": "map",
+                            "entries": [],
+                            "at": [
+                              39,
+                              15
+                            ]
+                          },
+                          "bind": null,
+                          "at": [
+                            39,
+                            9
+                          ]
+                        }
+                      ],
+                      "at": [
+                        35,
+                        5
+                      ]
+                    }
+                  ],
+                  "at": [
+                    32,
+                    8
+                  ]
+                }
+              ],
+              "at": [
+                24,
+                3
+              ]
+            }
+          ],
+          "at": [
+            23,
+            1
+          ]
+        },
+        {
+          "kind": "return",
+          "id": "s11",
+          "value": {
+            "ui": [
+              {
+                "kind": "component",
+                "name": "Report",
+                "attrs": [
+                  {
+                    "name": "title",
+                    "value": {
+                      "kind": "literal",
+                      "value": "Triage",
+                      "at": [
+                        42,
+                        16
+                      ]
+                    }
+                  },
+                  {
+                    "name": "count",
+                    "value": {
+                      "kind": "call",
+                      "op": "len",
+                      "args": [
+                        {
+                          "kind": "field",
+                          "object": {
+                            "kind": "name",
+                            "name": "input",
+                            "at": [
+                              42,
+                              37
+                            ]
+                          },
+                          "name": "orders",
+                          "at": [
+                            42,
+                            37
+                          ]
+                        }
+                      ],
+                      "at": [
+                        42,
+                        32
+                      ]
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "each",
+                    "items": {
+                      "kind": "field",
+                      "object": {
+                        "kind": "name",
+                        "name": "input",
+                        "at": [
+                          43,
+                          10
+                        ]
+                      },
+                      "name": "orders",
+                      "at": [
+                        43,
+                        10
+                      ]
+                    },
+                    "bind": "order",
+                    "body": [
+                      {
+                        "kind": "element",
+                        "tag": "li",
+                        "classes": [],
+                        "attrs": [],
+                        "events": [],
+                        "children": [
+                          {
+                            "kind": "text",
+                            "parts": [
+                              {
+                                "kind": "field",
+                                "object": {
+                                  "kind": "name",
+                                  "name": "order",
+                                  "at": [
+                                    44,
+                                    11
+                                  ]
+                                },
+                                "name": "id",
+                                "at": [
+                                  44,
+                                  11
+                                ]
+                              },
+                              ": ",
+                              {
+                                "kind": "field",
+                                "object": {
+                                  "kind": "name",
+                                  "name": "order",
+                                  "at": [
+                                    44,
+                                    23
+                                  ]
+                                },
+                                "name": "total",
+                                "at": [
+                                  44,
+                                  23
+                                ]
+                              }
+                            ],
+                            "at": [
+                              44,
+                              10
+                            ]
+                          }
+                        ],
+                        "at": [
+                          44,
+                          7
+                        ]
+                      }
+                    ],
+                    "at": [
+                      43,
+                      5
+                    ]
+                  }
+                ],
+                "at": [
+                  42,
+                  3
+                ]
+              },
+              {
+                "kind": "element",
+                "tag": "p",
+                "classes": [],
+                "attrs": [],
+                "events": [],
+                "children": [
+                  {
+                    "kind": "text",
+                    "parts": [
+                      "Done"
+                    ],
+                    "at": [
+                      45,
+                      5
+                    ]
+                  }
+                ],
+                "at": [
+                  45,
+                  3
+                ]
+              }
+            ]
+          },
+          "at": [
+            41,
+            1
+          ]
+        }
+      ],
+      "at": [
+        9,
+        1
+      ]
+    }
+  ]
+}

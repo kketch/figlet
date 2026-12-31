@@ -1,0 +1,2 @@
+@mode ui
+p Hi {props.name

@@ -1,0 +1,6 @@
+@mode plan
+match input.a
+  else
+    = log
+  1
+    = log

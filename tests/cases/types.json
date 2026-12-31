@@ -1,0 +1,246 @@
+{
+  "figlet": "0.1",
+  "sections": [
+    {
+      "mode": "schema",
+      "types": [
+        {
+          "name": "Id",
+          "type": {
+            "kind": "prim",
+            "name": "str",
+            "constraints": {
+              "pattern": "^[a-z]+$",
+              "min": 1,
+              "max": 20
+            }
+          },
+          "at": [
+            3,
+            1
+          ]
+        },
+        {
+          "name": "Percent",
+          "type": {
+            "kind": "prim",
+            "name": "num",
+            "constraints": {
+              "min": 0,
+              "max": 100
+            }
+          },
+          "at": [
+            4,
+            1
+          ]
+        },
+        {
+          "name": "Level",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "literal",
+                "value": 1
+              },
+              {
+                "kind": "literal",
+                "value": 2
+              },
+              {
+                "kind": "literal",
+                "value": 3
+              }
+            ]
+          },
+          "at": [
+            5,
+            1
+          ]
+        },
+        {
+          "name": "Value",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "prim",
+                "name": "str",
+                "constraints": {}
+              },
+              {
+                "kind": "prim",
+                "name": "int",
+                "constraints": {}
+              },
+              {
+                "kind": "prim",
+                "name": "null",
+                "constraints": {}
+              }
+            ]
+          },
+          "at": [
+            6,
+            1
+          ]
+        },
+        {
+          "name": "Flag",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "literal",
+                "value": true
+              },
+              {
+                "kind": "literal",
+                "value": "auto"
+              }
+            ]
+          },
+          "at": [
+            7,
+            1
+          ]
+        },
+        {
+          "name": "Tree",
+          "type": {
+            "kind": "object",
+            "fields": [
+              {
+                "name": "id",
+                "optional": false,
+                "type": {
+                  "kind": "ref",
+                  "name": "Id",
+                  "at": [
+                    9,
+                    7
+                  ]
+                }
+              },
+              {
+                "name": "display name",
+                "optional": true,
+                "type": {
+                  "kind": "prim",
+                  "name": "str",
+                  "constraints": {}
+                }
+              },
+              {
+                "name": "value",
+                "optional": false,
+                "type": {
+                  "kind": "ref",
+                  "name": "Value",
+                  "at": [
+                    11,
+                    10
+                  ]
+                }
+              },
+              {
+                "name": "level",
+                "optional": false,
+                "type": {
+                  "kind": "ref",
+                  "name": "Level",
+                  "at": [
+                    12,
+                    10
+                  ]
+                }
+              },
+              {
+                "name": "flag",
+                "optional": false,
+                "type": {
+                  "kind": "ref",
+                  "name": "Flag",
+                  "at": [
+                    12,
+                    23
+                  ]
+                }
+              },
+              {
+                "name": "children",
+                "optional": false,
+                "type": {
+                  "kind": "array",
+                  "item": {
+                    "kind": "ref",
+                    "name": "Tree",
+                    "at": [
+                      13,
+                      14
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "kind",
+                "optional": false,
+                "type": {
+                  "kind": "union",
+                  "members": [
+                    {
+                      "kind": "literal",
+                      "value": "leaf"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": "branch"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "extra",
+                "optional": true,
+                "type": {
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "name": "any-key",
+                      "optional": false,
+                      "type": {
+                        "kind": "prim",
+                        "name": "any",
+                        "constraints": {}
+                      }
+                    },
+                    {
+                      "name": "matrix",
+                      "optional": false,
+                      "type": {
+                        "kind": "array",
+                        "item": {
+                          "kind": "array",
+                          "item": {
+                            "kind": "prim",
+                            "name": "num",
+                            "constraints": {}
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "at": [
+            8,
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}

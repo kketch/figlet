@@ -1,0 +1,20 @@
+{
+  "figlet": "0.1",
+  "sections": [
+    {
+      "mode": "data",
+      "value": {
+        "repo": "acme/api",
+        "threshold": 5,
+        "tags": [
+          "urgent",
+          "backend"
+        ],
+        "meta": {
+          "owner": "alice",
+          "active": true
+        }
+      }
+    }
+  ]
+}

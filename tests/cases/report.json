@@ -1,0 +1,759 @@
+{
+  "figlet": "0.1",
+  "sections": [
+    {
+      "mode": "schema",
+      "types": [
+        {
+          "name": "Issue",
+          "type": {
+            "kind": "object",
+            "fields": [
+              {
+                "name": "id",
+                "optional": false,
+                "type": {
+                  "kind": "prim",
+                  "name": "int",
+                  "constraints": {}
+                }
+              },
+              {
+                "name": "title",
+                "optional": false,
+                "type": {
+                  "kind": "prim",
+                  "name": "str",
+                  "constraints": {}
+                }
+              },
+              {
+                "name": "state",
+                "optional": false,
+                "type": {
+                  "kind": "union",
+                  "members": [
+                    {
+                      "kind": "literal",
+                      "value": "open"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": "closed"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "comments",
+                "optional": false,
+                "type": {
+                  "kind": "prim",
+                  "name": "int",
+                  "constraints": {
+                    "min": 0
+                  }
+                }
+              },
+              {
+                "name": "owner",
+                "optional": false,
+                "type": {
+                  "kind": "prim",
+                  "name": "str",
+                  "constraints": {}
+                }
+              },
+              {
+                "name": "labels",
+                "optional": true,
+                "type": {
+                  "kind": "array",
+                  "item": {
+                    "kind": "prim",
+                    "name": "str",
+                    "constraints": {}
+                  }
+                }
+              }
+            ]
+          },
+          "at": [
+            4,
+            1
+          ]
+        },
+        {
+          "name": "ReportParams",
+          "type": {
+            "kind": "object",
+            "fields": [
+              {
+                "name": "repo",
+                "optional": false,
+                "type": {
+                  "kind": "prim",
+                  "name": "str",
+                  "constraints": {}
+                }
+              },
+              {
+                "name": "min_comments",
+                "optional": true,
+                "type": {
+                  "kind": "prim",
+                  "name": "int",
+                  "constraints": {}
+                }
+              }
+            ]
+          },
+          "at": [
+            13,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "plan",
+      "name": "notify_owners",
+      "input": {
+        "kind": "ref",
+        "name": "ReportParams",
+        "at": [
+          19,
+          8
+        ]
+      },
+      "output": {
+        "kind": "object",
+        "fields": [
+          {
+            "name": "notified",
+            "optional": false,
+            "type": {
+              "kind": "prim",
+              "name": "int",
+              "constraints": {}
+            }
+          }
+        ]
+      },
+      "body": [
+        {
+          "kind": "call",
+          "id": "s1",
+          "tool": "github.list_issues",
+          "args": {
+            "kind": "map",
+            "entries": [
+              {
+                "key": "repo",
+                "value": {
+                  "kind": "field",
+                  "object": {
+                    "kind": "name",
+                    "name": "input",
+                    "at": [
+                      22,
+                      35
+                    ]
+                  },
+                  "name": "repo",
+                  "at": [
+                    22,
+                    35
+                  ]
+                }
+              },
+              {
+                "key": "state",
+                "value": {
+                  "kind": "literal",
+                  "value": "open",
+                  "at": [
+                    22,
+                    54
+                  ]
+                }
+              }
+            ],
+            "at": [
+              22,
+              27
+            ]
+          },
+          "bind": "issues",
+          "at": [
+            22,
+            1
+          ]
+        },
+        {
+          "kind": "let",
+          "name": "count",
+          "value": {
+            "kind": "literal",
+            "value": 0,
+            "at": [
+              23,
+              13
+            ]
+          },
+          "at": [
+            23,
+            1
+          ]
+        },
+        {
+          "kind": "each",
+          "id": "s2",
+          "parallel": false,
+          "items": {
+            "kind": "name",
+            "name": "issues",
+            "at": [
+              25,
+              8
+            ]
+          },
+          "bind": "i",
+          "body": [
+            {
+              "kind": "if",
+              "test": {
+                "kind": "call",
+                "op": "gt",
+                "args": [
+                  {
+                    "kind": "field",
+                    "object": {
+                      "kind": "name",
+                      "name": "i",
+                      "at": [
+                        26,
+                        10
+                      ]
+                    },
+                    "name": "comments",
+                    "at": [
+                      26,
+                      10
+                    ]
+                  },
+                  {
+                    "kind": "call",
+                    "op": "or",
+                    "args": [
+                      {
+                        "kind": "field",
+                        "object": {
+                          "kind": "name",
+                          "name": "input",
+                          "at": [
+                            26,
+                            25
+                          ]
+                        },
+                        "name": "min_comments",
+                        "at": [
+                          26,
+                          25
+                        ]
+                      },
+                      {
+                        "kind": "literal",
+                        "value": 5,
+                        "at": [
+                          26,
+                          44
+                        ]
+                      }
+                    ],
+                    "at": [
+                      26,
+                      21
+                    ]
+                  }
+                ],
+                "at": [
+                  26,
+                  6
+                ]
+              },
+              "then": [
+                {
+                  "kind": "call",
+                  "id": "s3",
+                  "tool": "slack.send",
+                  "args": {
+                    "kind": "map",
+                    "entries": [
+                      {
+                        "key": "to",
+                        "value": {
+                          "kind": "field",
+                          "object": {
+                            "kind": "name",
+                            "name": "i",
+                            "at": [
+                              27,
+                              24
+                            ]
+                          },
+                          "name": "owner",
+                          "at": [
+                            27,
+                            24
+                          ]
+                        }
+                      },
+                      {
+                        "key": "text",
+                        "value": {
+                          "kind": "string",
+                          "parts": [
+                            "Hot issue: ",
+                            {
+                              "kind": "field",
+                              "object": {
+                                "kind": "name",
+                                "name": "i",
+                                "at": [
+                                  27,
+                                  52
+                                ]
+                              },
+                              "name": "title",
+                              "at": [
+                                27,
+                                52
+                              ]
+                            }
+                          ],
+                          "at": [
+                            27,
+                            39
+                          ]
+                        }
+                      }
+                    ],
+                    "at": [
+                      27,
+                      18
+                    ]
+                  },
+                  "bind": null,
+                  "at": [
+                    27,
+                    5
+                  ]
+                }
+              ],
+              "else": [],
+              "at": [
+                26,
+                3
+              ]
+            }
+          ],
+          "at": [
+            25,
+            1
+          ]
+        },
+        {
+          "kind": "return",
+          "id": "s4",
+          "value": {
+            "expr": {
+              "kind": "map",
+              "entries": [
+                {
+                  "key": "notified",
+                  "value": {
+                    "kind": "call",
+                    "op": "len",
+                    "args": [
+                      {
+                        "kind": "name",
+                        "name": "issues",
+                        "at": [
+                          30,
+                          27
+                        ]
+                      }
+                    ],
+                    "at": [
+                      30,
+                      22
+                    ]
+                  }
+                }
+              ],
+              "at": [
+                30,
+                10
+              ]
+            }
+          },
+          "at": [
+            30,
+            1
+          ]
+        }
+      ],
+      "at": [
+        18,
+        1
+      ]
+    },
+    {
+      "mode": "ui",
+      "props": {
+        "kind": "object",
+        "fields": [
+          {
+            "name": "percent",
+            "optional": false,
+            "type": {
+              "kind": "prim",
+              "name": "num",
+              "constraints": {}
+            }
+          },
+          {
+            "name": "repo",
+            "optional": false,
+            "type": {
+              "kind": "prim",
+              "name": "str",
+              "constraints": {}
+            }
+          },
+          {
+            "name": "can_edit",
+            "optional": false,
+            "type": {
+              "kind": "prim",
+              "name": "bool",
+              "constraints": {}
+            }
+          }
+        ]
+      },
+      "signals": [
+        {
+          "name": "expanded",
+          "value": {
+            "kind": "literal",
+            "value": false,
+            "at": [
+              35,
+              19
+            ]
+          },
+          "at": [
+            35,
+            1
+          ]
+        },
+        {
+          "name": "status",
+          "value": {
+            "kind": "literal",
+            "value": "View only",
+            "at": [
+              36,
+              17
+            ]
+          },
+          "at": [
+            36,
+            1
+          ]
+        }
+      ],
+      "body": [
+        {
+          "kind": "component",
+          "name": "Card",
+          "attrs": [
+            {
+              "name": "title",
+              "value": {
+                "kind": "literal",
+                "value": "A small report",
+                "at": [
+                  38,
+                  12
+                ]
+              }
+            }
+          ],
+          "children": [
+            {
+              "kind": "element",
+              "tag": "p",
+              "classes": [
+                "ws-small"
+              ],
+              "attrs": [],
+              "events": [],
+              "children": [
+                {
+                  "kind": "text",
+                  "parts": [
+                    "Built: ",
+                    {
+                      "kind": "field",
+                      "object": {
+                        "kind": "name",
+                        "name": "props",
+                        "at": [
+                          39,
+                          22
+                        ]
+                      },
+                      "name": "percent",
+                      "at": [
+                        39,
+                        22
+                      ]
+                    },
+                    "%"
+                  ],
+                  "at": [
+                    39,
+                    14
+                  ]
+                }
+              ],
+              "at": [
+                39,
+                3
+              ]
+            },
+            {
+              "kind": "component",
+              "name": "StatusChip",
+              "attrs": [
+                {
+                  "name": "label",
+                  "value": {
+                    "kind": "name",
+                    "name": "status",
+                    "at": [
+                      40,
+                      21
+                    ]
+                  }
+                },
+                {
+                  "name": "outcome",
+                  "value": {
+                    "kind": "literal",
+                    "value": "success",
+                    "at": [
+                      40,
+                      37
+                    ]
+                  }
+                }
+              ],
+              "children": [],
+              "at": [
+                40,
+                3
+              ]
+            },
+            {
+              "kind": "if",
+              "test": {
+                "kind": "field",
+                "object": {
+                  "kind": "name",
+                  "name": "props",
+                  "at": [
+                    42,
+                    6
+                  ]
+                },
+                "name": "can_edit",
+                "at": [
+                  42,
+                  6
+                ]
+              },
+              "then": [
+                {
+                  "kind": "element",
+                  "tag": "button",
+                  "classes": [
+                    "btn-primary"
+                  ],
+                  "attrs": [],
+                  "events": [
+                    {
+                      "name": "click",
+                      "action": {
+                        "kind": "run",
+                        "plan": "notify_owners",
+                        "input": {
+                          "kind": "map",
+                          "entries": [
+                            {
+                              "key": "repo",
+                              "value": {
+                                "kind": "field",
+                                "object": {
+                                  "kind": "name",
+                                  "name": "props",
+                                  "at": [
+                                    43,
+                                    58
+                                  ]
+                                },
+                                "name": "repo",
+                                "at": [
+                                  43,
+                                  58
+                                ]
+                              }
+                            }
+                          ],
+                          "at": [
+                            43,
+                            50
+                          ]
+                        },
+                        "at": [
+                          43,
+                          31
+                        ]
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "kind": "text",
+                      "parts": [
+                        "Notify Owners"
+                      ],
+                      "at": [
+                        44,
+                        7
+                      ]
+                    }
+                  ],
+                  "at": [
+                    43,
+                    5
+                  ]
+                }
+              ],
+              "else": [],
+              "at": [
+                42,
+                3
+              ]
+            },
+            {
+              "kind": "element",
+              "tag": "button",
+              "classes": [
+                "btn-ghost"
+              ],
+              "attrs": [],
+              "events": [
+                {
+                  "name": "click",
+                  "action": {
+                    "kind": "set",
+                    "signal": "expanded",
+                    "value": {
+                      "kind": "call",
+                      "op": "not",
+                      "args": [
+                        {
+                          "kind": "name",
+                          "name": "expanded",
+                          "at": [
+                            46,
+                            46
+                          ]
+                        }
+                      ],
+                      "at": [
+                        46,
+                        41
+                      ]
+                    },
+                    "at": [
+                      46,
+                      27
+                    ]
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "if",
+                  "test": {
+                    "kind": "name",
+                    "name": "expanded",
+                    "at": [
+                      47,
+                      8
+                    ]
+                  },
+                  "then": [
+                    {
+                      "kind": "text",
+                      "parts": [
+                        "Hide Details"
+                      ],
+                      "at": [
+                        47,
+                        17
+                      ]
+                    }
+                  ],
+                  "else": [
+                    {
+                      "kind": "text",
+                      "parts": [
+                        "Show Details"
+                      ],
+                      "at": [
+                        47,
+                        37
+                      ]
+                    }
+                  ],
+                  "at": [
+                    47,
+                    5
+                  ]
+                }
+              ],
+              "at": [
+                46,
+                3
+              ]
+            }
+          ],
+          "at": [
+            38,
+            1
+          ]
+        }
+      ],
+      "at": [
+        32,
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+@mode ui
+button @click=(eval "a") Go

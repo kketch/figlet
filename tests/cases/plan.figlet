@@ -1,0 +1,45 @@
+@mode schema
+type Order = {
+  id: str
+  status: "new" | "paid" | "lost"
+  total: num
+  note: str | int | null
+}
+
+@mode plan triage
+@input { orders: [Order], limit?: int }
+
+let max = (or input.limit 3)
+let first = input.orders[0]
+let labels = @data { new: "New" paid: "Paid" }
+
+= parallel input.orders as |order|
+  match order.status
+    "new" | "paid"
+      = crm.update { id: order.id label: labels["new"] }
+    "lost"
+      = crm.archive { id: order.id }
+
+= each input.orders as |order|
+  if (and (gte order.total 100) (not (eq order.status "lost")))
+    = await_approval "Refund {order.id} ({(add order.total 0.5)})?" as |approved|
+    if approved
+      = let (billing.refund {
+        id: order.id
+        amount: (sub (mul order.total 2) (div order.total 1))
+      }) as |refund|
+      = log { refund: refund, }
+  else if (eq max 0)
+    = ping // no arguments
+  else
+    match order.note
+      str
+        = log { note: order.note }
+      else
+        = log {}
+
+= return @ui
+  Report title="Triage" count={(len input.orders)}
+    each input.orders as |order|
+      li {order.id}: {order.total}
+  p Done

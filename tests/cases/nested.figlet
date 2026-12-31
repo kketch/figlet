@@ -1,0 +1,18 @@
+// Maps without braces
+@mode data
+name: "service" // the name
+limits:
+  cpu: 2
+  memory:
+    soft: 256
+    hard: 512
+
+  burst: { cpu: 4, memory: 1024 }
+multiline: "first
+  second"
+regions: [
+  "eu" // Paris
+  "us"
+  { name: "asia"
+    zones: 3 }
+]

@@ -1,0 +1,2 @@
+@mode ui
+Card @click=(emit "a")

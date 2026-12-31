@@ -1,0 +1,5 @@
+@mode data
+{ "é😀": "ü" key: "日本" last: 1 }
+
+@mode ui
+p 😀 {props.name} é

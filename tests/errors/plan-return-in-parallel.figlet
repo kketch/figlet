@@ -1,0 +1,4 @@
+@mode plan
+= parallel input.items as |i|
+  if i
+    = return 1

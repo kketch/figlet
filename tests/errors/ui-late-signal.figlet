@@ -1,0 +1,3 @@
+@mode ui
+p Hi
+signal a = 1

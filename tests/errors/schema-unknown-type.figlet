@@ -1,0 +1,2 @@
+@mode schema
+type A = string
