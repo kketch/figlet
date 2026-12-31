@@ -1,0 +1,49 @@
+{
+  "name": "figlet-lang",
+  "displayName": "Figlet",
+  "description": "Syntax highlighting for the Figlet language",
+  "version": "0.1.0",
+  "publisher": "kketch",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kketch/figlet",
+    "directory": "editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "figlet",
+        "aliases": ["Figlet"],
+        "extensions": [".figlet"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "figlet",
+        "scopeName": "source.figlet",
+        "path": "./syntaxes/figlet.tmLanguage.json"
+      },
+      {
+        "scopeName": "markdown.figlet.codeblock",
+        "path": "./syntaxes/markdown.tmLanguage.json",
+        "injectTo": ["text.html.markdown"],
+        "embeddedLanguages": {
+          "meta.embedded.block.figlet": "figlet"
+        }
+      }
+    ],
+    "configurationDefaults": {
+      "[figlet]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true,
+        "editor.detectIndentation": false
+      }
+    }
+  }
+}

@@ -1,0 +1,740 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Figlet",
+  "scopeName": "source.figlet",
+  "fileTypes": [
+    "figlet"
+  ],
+  "patterns": [
+    {
+      "include": "#mode-data"
+    },
+    {
+      "include": "#mode-schema"
+    },
+    {
+      "include": "#mode-plan"
+    },
+    {
+      "include": "#mode-ui"
+    },
+    {
+      "include": "#comment"
+    }
+  ],
+  "repository": {
+    "mode-data": {
+      "begin": "^\\s*(@mode)\\s+(data)\\b(?:\\s+([A-Za-z_]\\w*))?",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.directive.figlet"
+        },
+        "2": {
+          "name": "storage.type.mode.figlet"
+        },
+        "3": {
+          "name": "entity.name.function.plan.figlet"
+        }
+      },
+      "end": "^(?=@mode\\b)",
+      "name": "meta.mode.data.figlet",
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#data"
+        }
+      ]
+    },
+    "mode-schema": {
+      "begin": "^\\s*(@mode)\\s+(schema)\\b(?:\\s+([A-Za-z_]\\w*))?",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.directive.figlet"
+        },
+        "2": {
+          "name": "storage.type.mode.figlet"
+        },
+        "3": {
+          "name": "entity.name.function.plan.figlet"
+        }
+      },
+      "end": "^(?=@mode\\b)",
+      "name": "meta.mode.schema.figlet",
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#type-declaration"
+        },
+        {
+          "include": "#type"
+        }
+      ]
+    },
+    "mode-plan": {
+      "begin": "^\\s*(@mode)\\s+(plan)\\b(?:\\s+([A-Za-z_]\\w*))?",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.directive.figlet"
+        },
+        "2": {
+          "name": "storage.type.mode.figlet"
+        },
+        "3": {
+          "name": "entity.name.function.plan.figlet"
+        }
+      },
+      "end": "^(?=@mode\\b)",
+      "name": "meta.mode.plan.figlet",
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#type-header"
+        },
+        {
+          "include": "#embedded-ui"
+        },
+        {
+          "include": "#step"
+        },
+        {
+          "include": "#statement"
+        },
+        {
+          "include": "#pattern"
+        },
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "mode-ui": {
+      "begin": "^\\s*(@mode)\\s+(ui)\\b(?:\\s+([A-Za-z_]\\w*))?",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.directive.figlet"
+        },
+        "2": {
+          "name": "storage.type.mode.figlet"
+        },
+        "3": {
+          "name": "entity.name.function.plan.figlet"
+        }
+      },
+      "end": "^(?=@mode\\b)",
+      "name": "meta.mode.ui.figlet",
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#type-header"
+        },
+        {
+          "include": "#signal"
+        },
+        {
+          "include": "#node"
+        }
+      ]
+    },
+    "comment": {
+      "match": "(?:^|(?<=\\s)|\\G)(//).*$",
+      "name": "comment.line.double-slash.figlet",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.comment.figlet"
+        }
+      }
+    },
+    "constant": {
+      "match": "\\b(true|false|null)\\b",
+      "name": "constant.language.figlet"
+    },
+    "number": {
+      "match": "(?<![\\w.])-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?\\b",
+      "name": "constant.numeric.figlet"
+    },
+    "escape": {
+      "match": "\\\\(?:[\"\\\\/{}bfnrt]|u[0-9A-Fa-f]{4})",
+      "name": "constant.character.escape.figlet"
+    },
+    "key": {
+      "match": "(?:([A-Za-z_][\\w-]*)|(\"(?:[^\"\\\\]|\\\\.)*\"))(\\?)?\\s*(:)",
+      "captures": {
+        "1": {
+          "name": "variable.other.property.figlet"
+        },
+        "2": {
+          "name": "string.quoted.double.key.figlet"
+        },
+        "3": {
+          "name": "keyword.operator.optional.figlet"
+        },
+        "4": {
+          "name": "punctuation.separator.key-value.figlet"
+        }
+      }
+    },
+    "plain-string": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.figlet",
+      "patterns": [
+        {
+          "include": "#escape"
+        }
+      ]
+    },
+    "string": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.figlet",
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#interpolation"
+        }
+      ]
+    },
+    "interpolation": {
+      "begin": "\\{",
+      "end": "\\}",
+      "name": "meta.embedded.expression.figlet",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.begin.figlet"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.figlet"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "data": {
+      "patterns": [
+        {
+          "include": "#key"
+        },
+        {
+          "include": "#plain-string"
+        },
+        {
+          "include": "#constant"
+        },
+        {
+          "include": "#number"
+        }
+      ]
+    },
+    "type-declaration": {
+      "match": "^\\s*(type)\\s+([A-Z]\\w*)\\s*(=)",
+      "captures": {
+        "1": {
+          "name": "storage.type.figlet"
+        },
+        "2": {
+          "name": "entity.name.type.figlet"
+        },
+        "3": {
+          "name": "keyword.operator.assignment.figlet"
+        }
+      }
+    },
+    "type": {
+      "patterns": [
+        {
+          "include": "#type-object"
+        },
+        {
+          "include": "#constraints"
+        },
+        {
+          "include": "#prim"
+        },
+        {
+          "include": "#key"
+        },
+        {
+          "include": "#plain-string"
+        },
+        {
+          "include": "#constant"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "match": "\\b[A-Z]\\w*\\b",
+          "name": "entity.name.type.figlet"
+        },
+        {
+          "match": "\\|",
+          "name": "keyword.operator.union.figlet"
+        }
+      ]
+    },
+    "type-object": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#type"
+        }
+      ]
+    },
+    "prim": {
+      "match": "\\b(str|int|num|bool|any|null)\\b(?!\\s*\\??:)",
+      "name": "support.type.figlet"
+    },
+    "constraints": {
+      "begin": "\\b(str|int|num)(\\()",
+      "end": "\\)",
+      "beginCaptures": {
+        "1": {
+          "name": "support.type.figlet"
+        }
+      },
+      "patterns": [
+        {
+          "match": "\\b([A-Za-z_]\\w*)\\s*(=)",
+          "captures": {
+            "1": {
+              "name": "variable.parameter.figlet"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.figlet"
+            }
+          }
+        },
+        {
+          "include": "#plain-string"
+        },
+        {
+          "include": "#number"
+        }
+      ]
+    },
+    "type-header": {
+      "begin": "^\\s*(@(?:input|output|props))\\b",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.directive.figlet"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#type"
+        }
+      ]
+    },
+    "step": {
+      "patterns": [
+        {
+          "match": "^\\s*(=)\\s*(let)\\s*\\(\\s*([A-Za-z_][\\w.]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.effect.figlet"
+            },
+            "2": {
+              "name": "keyword.control.figlet"
+            },
+            "3": {
+              "name": "entity.name.function.figlet"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(=)\\s*(each|parallel|await_approval|return)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.control.effect.figlet"
+            },
+            "2": {
+              "name": "keyword.control.figlet"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(=)\\s*([A-Za-z_][\\w.]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.effect.figlet"
+            },
+            "2": {
+              "name": "entity.name.function.figlet"
+            }
+          }
+        }
+      ]
+    },
+    "statement": {
+      "patterns": [
+        {
+          "match": "^\\s*(let)\\s+([A-Za-z_]\\w*)\\s*(=)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.figlet"
+            },
+            "2": {
+              "name": "variable.other.constant.figlet"
+            },
+            "3": {
+              "name": "keyword.operator.assignment.figlet"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(else)\\s+(if)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.control.figlet"
+            },
+            "2": {
+              "name": "keyword.control.figlet"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(if|else|match)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.control.figlet"
+            }
+          }
+        }
+      ]
+    },
+    "pattern": {
+      "match": "^\\s*(str|int|num|bool|null)\\b|(\\|)\\s*(str|int|num|bool|null)\\b(?!\\|)",
+      "captures": {
+        "1": {
+          "name": "support.type.figlet"
+        },
+        "2": {
+          "name": "keyword.operator.union.figlet"
+        },
+        "3": {
+          "name": "support.type.figlet"
+        }
+      }
+    },
+    "embedded-ui": {
+      "begin": "^(\\s*)(=)\\s*(return)\\s+(@ui)\\b",
+      "beginCaptures": {
+        "2": {
+          "name": "keyword.control.effect.figlet"
+        },
+        "3": {
+          "name": "keyword.control.figlet"
+        },
+        "4": {
+          "name": "keyword.control.directive.figlet"
+        }
+      },
+      "end": "^(?!\\1\\s+\\S|\\s*$)",
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#node"
+        }
+      ]
+    },
+    "binding": {
+      "match": "\\b(as)\\s+(\\|)\\s*([A-Za-z_]\\w*)\\s*(\\|)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.figlet"
+        },
+        "2": {
+          "name": "punctuation.definition.binding.figlet"
+        },
+        "3": {
+          "name": "variable.parameter.figlet"
+        },
+        "4": {
+          "name": "punctuation.definition.binding.figlet"
+        }
+      }
+    },
+    "expression": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#binding"
+        },
+        {
+          "include": "#data-literal"
+        },
+        {
+          "include": "#call"
+        },
+        {
+          "include": "#map"
+        },
+        {
+          "include": "#key"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#constant"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "include": "#path"
+        },
+        {
+          "match": "\\|",
+          "name": "keyword.operator.union.figlet"
+        }
+      ]
+    },
+    "data-literal": {
+      "begin": "(@data)\\s*(?=[\\[{])",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.directive.figlet"
+        }
+      },
+      "end": "(?<=[\\]}])",
+      "patterns": [
+        {
+          "include": "#data-group"
+        }
+      ]
+    },
+    "data-group": {
+      "begin": "[\\[{]",
+      "end": "[\\]}]",
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#data-group"
+        },
+        {
+          "include": "#data"
+        }
+      ]
+    },
+    "map": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "call": {
+      "begin": "(\\()\\s*([A-Za-z_]\\w*)",
+      "beginCaptures": {
+        "2": {
+          "name": "keyword.operator.word.figlet"
+        }
+      },
+      "end": "\\)",
+      "patterns": [
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "path": {
+      "match": "\\b([A-Za-z_]\\w*)((?:\\.[A-Za-z_]\\w*)*)",
+      "captures": {
+        "1": {
+          "name": "variable.other.figlet"
+        },
+        "2": {
+          "name": "variable.other.property.figlet"
+        }
+      }
+    },
+    "signal": {
+      "begin": "^\\s*(signal)\\s+([A-Za-z_]\\w*)\\s*(=)",
+      "beginCaptures": {
+        "1": {
+          "name": "storage.type.figlet"
+        },
+        "2": {
+          "name": "variable.other.signal.figlet"
+        },
+        "3": {
+          "name": "keyword.operator.assignment.figlet"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "node": {
+      "patterns": [
+        {
+          "begin": "\\b(else)\\s+(if)\\b|\\b(if|each|else)\\b(?![\\w.=-])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.figlet"
+            },
+            "2": {
+              "name": "keyword.control.figlet"
+            },
+            "3": {
+              "name": "keyword.control.figlet"
+            }
+          },
+          "end": "$",
+          "patterns": [
+            {
+              "match": "\\belse\\b",
+              "name": "keyword.control.figlet"
+            },
+            {
+              "include": "#expression"
+            }
+          ]
+        },
+        {
+          "begin": "\\b([A-Z]\\w*)",
+          "beginCaptures": {
+            "1": {
+              "name": "entity.name.type.component.figlet"
+            }
+          },
+          "end": "$",
+          "patterns": [
+            {
+              "include": "#node-content"
+            }
+          ]
+        },
+        {
+          "begin": "\\b([a-z][\\w-]*)((?:\\.[\\w-]+)*)",
+          "beginCaptures": {
+            "1": {
+              "name": "entity.name.tag.figlet"
+            },
+            "2": {
+              "name": "entity.other.attribute-name.class.figlet"
+            }
+          },
+          "end": "$",
+          "patterns": [
+            {
+              "include": "#node-content"
+            }
+          ]
+        },
+        {
+          "include": "#string"
+        }
+      ]
+    },
+    "node-content": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#event"
+        },
+        {
+          "include": "#attribute"
+        },
+        {
+          "begin": "(?:\\G|(?<=[\\\"})]\\s))\\s*(?=\\\"(?:[^\\\"\\\\]|\\\\.)*\\\"\\s*(?://.*)?$)",
+          "end": "$",
+          "patterns": [
+            {
+              "include": "#string"
+            },
+            {
+              "include": "#comment"
+            }
+          ]
+        },
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#interpolation"
+        }
+      ]
+    },
+    "event": {
+      "begin": "(?<=\\s)(@[a-z]+)(=)(\\()\\s*([A-Za-z_]\\w*)\\s*(?:([A-Za-z_]\\w*))?",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.other.attribute-name.event.figlet"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.figlet"
+        },
+        "4": {
+          "name": "keyword.control.action.figlet"
+        },
+        "5": {
+          "name": "variable.other.figlet"
+        }
+      },
+      "end": "\\)",
+      "patterns": [
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "attribute": {
+      "begin": "(?<=\\s)([A-Za-z_][\\w-]*)(=)(?=[\\\"{])",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.other.attribute-name.figlet"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.figlet"
+        }
+      },
+      "end": "(?<=[\\\"}])|$",
+      "patterns": [
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#interpolation"
+        }
+      ]
+    }
+  }
+}

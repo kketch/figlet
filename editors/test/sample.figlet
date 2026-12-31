@@ -1,0 +1,47 @@
+// Every construct that editors highlight
+@mode data
+{
+  repo: "acme \"api\" {raw}" // where
+  "display name": [-1.5e3 true]
+  meta:
+    owner: null
+}
+
+@mode schema
+type Issue = {
+  id: int(min=0, max=99)
+  state: "open" | "closed"
+  labels?: [Label]
+}
+
+@mode plan notify
+@input { issue: Issue, int: int }
+
+= let (github.list_issues { repo: input.repo }) as |issues|
+let count = (add (len issues) 1)
+= parallel issues as |issue|
+  match issue.state
+    "open" | null
+      = slack.send { text: "Hot: {issue.title}!" }
+    else
+      = log
+if (gt count 3)
+  = await_approval "Go?" as |approved|
+= return @ui Card title="Done"
+  p.big Total {count}
+= return { n: count }
+
+@mode ui
+@props { can_edit: bool } // props
+signal open = false
+Card title="A report"
+  p.ws-small.dim id={props.id} Built: {props.percent}% if // note
+  a href="https://example.com" See https://example.com
+  button @click=(set open (not open)) "Toggle"
+  if open "Hide" else "Show"
+  each props.rows as |row|
+    my-row data-id={row.id}
+  "Plain {open}"
+  button @click=(set open
+    (not open)) Flip // two lines
+  p last
