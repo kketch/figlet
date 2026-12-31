@@ -1,0 +1,16 @@
+{
+  "tools": [
+    {
+      "name": "github.list_issues",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "repo": { "type": "string" },
+          "state": { "enum": ["open", "closed"] }
+        },
+        "required": ["repo"]
+      },
+      "outputSchema": { "type": "array", "items": { "$ref": "#/$defs/Issue" } }
+    }
+  ]
+}

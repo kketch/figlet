@@ -1,0 +1,18 @@
+[package]
+name = "figlet-cli"
+description = "Command line tool for the Figlet language"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "figlet"
+path = "src/main.rs"
+
+[dependencies]
+figlet-core.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+assert_cmd = "2.2.0"
