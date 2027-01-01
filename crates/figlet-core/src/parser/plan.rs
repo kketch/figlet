@@ -5,6 +5,7 @@ use crate::error::{Error, Result};
 impl Parser {
     pub(super) fn plan_section(&mut self, name: Option<String>, at: Pos) -> Result<Plan> {
         self.steps = 0;
+        self.step_ids.clear();
         let mut input = None;
         let mut output = None;
         while self.line()?.is_some() && self.peek() == Some('@') && !self.at_mode() {
@@ -70,7 +71,25 @@ impl Parser {
     /// What follows the `=` of a durable step
     fn step(&mut self, indent: usize) -> Result<StmtKind> {
         self.steps += 1;
-        let id = format!("s{}", self.steps);
+        // Preserve the implicit, positional IDs of ordinary Figlet source. A graph
+        // printer can opt into explicit IDs so edits no longer renumber its steps.
+        let at = self.here();
+        let id = if self.eat_word("@step") {
+            self.expect('(')?;
+            let id = self.expect_ident()?;
+            self.expect(')')?;
+            self.skip_spaces();
+            id
+        } else {
+            format!("s{}", self.steps)
+        };
+        if !self.step_ids.insert(id.clone()) {
+            return Err(Error::new(
+                "duplicate-step-id",
+                format!("step `{id}` is already declared"),
+                at,
+            ));
+        }
 
         if self.eat_word("let") {
             self.skip_spaces();

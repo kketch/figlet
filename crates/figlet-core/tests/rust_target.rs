@@ -369,3 +369,227 @@ fn aliasing_approval_steps_is_rejected() {
     }
     assert!(g.validate().is_err());
 }
+
+#[test]
+fn edited_graph_binding_names_cannot_change_meaning_on_round_trip() {
+    use figlet_core::ast::Expr;
+    let source =
+        "@mode plan p\n@input bool\n@output bool\nlet a = false\nlet b = true\n= return b\n";
+    for name in ["a", "true", "false", "null", "1", "a-b", ""] {
+        let mut g = graph(source);
+        let n = g.plans[0]
+            .nodes
+            .iter_mut()
+            .find(|n| matches!(n, GraphNode::Let { name, .. } if name == "b"))
+            .unwrap();
+        if let GraphNode::Let { name: bind, .. } = n {
+            *bind = name.to_owned();
+        }
+        assert!(g.validate().is_err(), "allowed binding {name:?}");
+        assert!(g.to_figlet().is_err());
+        assert!(to_rust(&g).is_err());
+    }
+    let mut g = graph(source);
+    let n = g.plans[0]
+        .nodes
+        .iter_mut()
+        .find(|n| matches!(n, GraphNode::Return { .. }))
+        .unwrap();
+    if let GraphNode::Return { value, .. } = n {
+        *value = Expr {
+            at: Pos(1, 1),
+            kind: ExprKind::Name {
+                name: "true".to_owned(),
+            },
+        };
+    }
+    assert!(g.to_figlet().is_err());
+    assert!(to_rust(&g).is_err());
+}
+
+#[test]
+fn executable_paths_not_join_metadata_determine_reachability() {
+    let source = "@mode plan p\n@input bool\n@output bool\nif input\n  = return true\nelse\n  = return false\n= return false\n";
+    let parsed = parse(source).unwrap();
+    assert!(PlanGraph::from_document(&parsed).is_err());
+    let valid = "@mode plan p\n@input bool\n@output bool\nif input\n  = return true\nelse\n  = return false\n";
+    let mut g = graph(valid);
+    let branch = g.plans[0].entry.unwrap();
+    if let GraphNode::Branch { join, .. } = &mut g.plans[0].nodes[branch] {
+        *join = Some(999);
+    }
+    assert!(
+        g.validate()
+            .unwrap_err()
+            .message
+            .contains("missing branch join")
+    );
+    let mut g = graph(valid);
+    let branch = g.plans[0].entry.unwrap();
+    if let GraphNode::Branch { yes, .. } = &mut g.plans[0].nodes[branch] {
+        *yes = Some(branch);
+    }
+    assert!(g.validate().unwrap_err().message.contains("cycle"));
+    // This graph's join is metadata on a branch whose arms both return;
+    // overstatement of its reachability must not pass even if the join exists.
+    let mut g = graph(valid);
+    let branch = g.plans[0].entry.unwrap();
+    let node = g.plans[0].nodes[0].clone();
+    let join_id = g.plans[0].nodes.len();
+    g.plans[0].nodes.push(node);
+    if let GraphNode::Branch { join, .. } = &mut g.plans[0].nodes[branch] {
+        *join = Some(join_id);
+    }
+    assert!(
+        g.validate()
+            .unwrap_err()
+            .message
+            .contains("unreachable graph node")
+    );
+}
+
+#[test]
+fn structural_join_shape_accepts_early_returns_and_rejects_nonstructured_edges() {
+    // A terminal nested branch may have the enclosing stop as metadata, provided
+    // another real path can reach that stop.
+    let source = "@mode plan p\n@input bool\n@output bool\nif input\n  if input\n    = return true\n  else\n    = return false\n= return false\n";
+    let g = graph(source);
+    let rebuilt = graph(&g.to_figlet().unwrap());
+    assert_eq!(to_rust(&g).unwrap(), to_rust(&rebuilt).unwrap());
+    let (result, executed) = compile(
+        &(to_rust(&g).unwrap() + "\nfn main(){ assert!(p_p(true)); assert!(!p_p(false)); }"),
+        true,
+    );
+    assert!(result.status.success());
+    assert!(executed.unwrap().status.success());
+    // Same-block and branch-sharing contracts are stricter than arbitrary DAGs.
+    // A one-arm branch swap cannot be faithfully represented in this subset.
+    let mut g = graph(FIXTURE);
+    let entry = g.plans[1].entry.unwrap();
+    let b = match g.plans[1].nodes[entry] {
+        GraphNode::Call {
+            next: Some(next), ..
+        } => next,
+        _ => panic!("expected call"),
+    };
+    if let GraphNode::Branch { yes, no, .. } = &mut g.plans[1].nodes[b] {
+        std::mem::swap(yes, no);
+    }
+    assert!(
+        g.to_figlet()
+            .unwrap_err()
+            .message
+            .contains("empty true branch")
+    );
+    assert!(to_rust(&g).is_err());
+}
+
+#[test]
+fn string_literals_escape_braces_quotes_slashes_controls_and_unicode() {
+    let wanted = "{left} \\\\{right} \"quote\"\n\t\u{0001} café 🦀";
+    let mut g = graph("@mode plan p\n@input bool\n@output str\n= return \"old\"\n");
+    if let GraphNode::Return { value, .. } = &mut g.plans[0].nodes[0] {
+        value.kind = ExprKind::Literal {
+            value: wanted.into(),
+        };
+    }
+    let printed = g.to_figlet().unwrap();
+    assert!(printed.contains("\\{left\\}"));
+    let rebuilt = graph(&printed);
+    assert_eq!(to_rust(&g).unwrap(), to_rust(&rebuilt).unwrap());
+    assert_eq!(rebuilt.to_figlet().unwrap(), printed);
+    let (result, executed) = compile(
+        &(to_rust(&rebuilt).unwrap()
+            + &format!("\nfn main() {{ assert_eq!(p_p(true), {wanted:?}); }}")),
+        true,
+    );
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(executed.unwrap().status.success());
+}
+
+#[test]
+fn explicit_step_ids_preserve_edited_branch_identity_and_resumable_rust() {
+    use figlet_core::rust_target::to_resumable_rust;
+    let mut g = graph(FIXTURE);
+    let first_branch = g.plans[0].entry.unwrap();
+    if let GraphNode::Branch { yes, no, .. } = &mut g.plans[0].nodes[first_branch] {
+        std::mem::swap(yes, no);
+    }
+    let text = g.to_figlet().unwrap();
+    assert!(text.contains("@step(s2) return { accepted: false"));
+    assert!(text.contains("@step(s1) return { accepted: true"));
+    assert!(text.find("@step(s2)").unwrap() < text.find("@step(s1)").unwrap());
+    let rebuilt = graph(&text);
+    let branch = |g: &PlanGraph| {
+        let p = &g.plans[0];
+        if let GraphNode::Branch {
+            yes: Some(a),
+            no: Some(b),
+            ..
+        } = p.nodes[p.entry.unwrap()]
+        {
+            let get_step = |i| match &p.nodes[i] {
+                GraphNode::Return { step, .. } => step.clone(),
+                _ => panic!("not a return"),
+            };
+            (get_step(a), get_step(b))
+        } else {
+            panic!("not a branch");
+        }
+    };
+    assert_eq!(branch(&g), ("s2".into(), "s1".into()));
+    assert_eq!(branch(&g), branch(&rebuilt));
+    assert_eq!(
+        to_resumable_rust(&g).unwrap(),
+        to_resumable_rust(&rebuilt).unwrap()
+    );
+    assert_eq!(text, rebuilt.to_figlet().unwrap());
+}
+
+#[test]
+fn explicit_implicit_steps_are_unique_per_plan_without_renumbering_legacy_source() {
+    let mixed = "@mode plan p\n@input bool\n@output bool\n= @step(review) await_approval \"Review?\" as |yes|\n= return yes\n";
+    let g = graph(mixed);
+    let text = g.to_figlet().unwrap();
+    assert!(text.contains("@step(review) await_approval"));
+    assert!(text.contains("@step(s2) return"));
+    assert_eq!(text, graph(&text).to_figlet().unwrap());
+    for source in [
+        mixed.replace("@step(review)", "@step(s2)"),
+        mixed.replace("= return yes", "= @step(review) return yes"),
+        mixed.replace("@step(review)", "@step(1)"),
+    ] {
+        assert!(parse(&source).is_err());
+    }
+    let other = mixed.replace("@mode plan p", "@mode plan q");
+    assert!(parse(&format!("{mixed}\n{other}")).is_ok());
+    let legacy = mixed.replace("@step(review) ", "");
+    let printed = graph(&legacy).to_figlet().unwrap();
+    assert!(printed.contains("@step(s1) await_approval"));
+    assert!(printed.contains("@step(s2) return"));
+}
+
+#[test]
+fn edited_identifiers_numbers_and_open_maps_fail_closed() {
+    let mut g = graph("@mode plan p\n@input int\n@output int\n= return input\n");
+    if let GraphNode::Return { value, .. } = &mut g.plans[0].nodes[0] {
+        value.kind = ExprKind::Literal {
+            value: 9_007_199_254_740_992_i64.into(),
+        };
+    }
+    assert!(to_rust(&g).is_err());
+    let mut g = graph(FIXTURE);
+    g.plans[0].name = "1invalid".to_owned();
+    assert!(g.validate().is_err());
+    let mut g = graph(FIXTURE);
+    g.types[0].name = "request".to_owned();
+    assert!(g.validate().is_err());
+    let g = graph(
+        "@mode schema\ntype AnyMap = {}\n@mode plan p\n@input AnyMap\n@output AnyMap\n= return input\n",
+    );
+    assert!(to_rust(&g).unwrap_err().message.contains("open map"));
+}

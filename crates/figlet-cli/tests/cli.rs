@@ -71,3 +71,46 @@ fn rust_resumable_target_checks_through_cli() {
     );
     assert!(String::from_utf8_lossy(&result.stdout).contains("rustc accepted the resumable plan"));
 }
+
+#[test]
+fn plan_cli_output_reparses_and_preserves_step_ids() {
+    use std::{fs, path::PathBuf, process::Command};
+    struct Temp(PathBuf);
+    impl Drop for Temp {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    let dir =
+        Temp(std::env::temp_dir().join(format!("figlet-cli-round-trip-{}", std::process::id())));
+    fs::create_dir(&dir.0).unwrap();
+    let path = dir.0.join("source.figlet");
+    let printed = dir.0.join("printed.figlet");
+    fs::write(&path, "@mode plan p\n@input bool\n@output bool\n= @step(review) await_approval \"Review \\{this\\}?\" as |answer|\n= return answer\n").unwrap();
+    let run = |operation: &str, file: &PathBuf, resumable: bool| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_figlet"));
+        cmd.arg(operation).arg(file);
+        if resumable {
+            cmd.arg("--resumable");
+        }
+        let output = cmd.output().unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        output.stdout
+    };
+    let canonical = run("plan", &path, false);
+    let text = String::from_utf8(canonical.clone()).unwrap();
+    assert!(text.contains("@step(review) await_approval"));
+    assert!(text.contains("@step(s2) return"));
+    assert!(text.contains("\\{this\\}"));
+    fs::write(&printed, &canonical).unwrap();
+    assert_eq!(canonical, run("plan", &printed, false));
+    assert_eq!(run("rust", &path, true), run("rust", &printed, true));
+    assert!(
+        String::from_utf8_lossy(&run("check-rust", &printed, true))
+            .contains("accepted the resumable plan")
+    );
+}

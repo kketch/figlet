@@ -62,6 +62,12 @@ fn emit(graph: &PlanGraph, resumable: bool) -> Result<String> {
         let Type::Object { fields } = &d.ty else {
             return Err(err(d.at, "only named record declarations supported"));
         };
+        if fields.is_empty() {
+            return Err(err(
+                d.at,
+                "open map schemas cannot be lowered to closed Rust structs",
+            ));
+        }
         out.push_str(&format!(
             "#[derive(Clone, Debug, PartialEq, Eq)]\npub struct {name} {{\n"
         ));

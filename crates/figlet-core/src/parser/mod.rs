@@ -9,6 +9,7 @@ mod ui;
 
 use crate::ast::{Document, Pos, Section};
 use crate::error::{Error, Result};
+use std::collections::BTreeSet;
 
 const VERSION: &str = "0.1";
 
@@ -38,6 +39,7 @@ struct Parser {
     depth: usize,
     /// Durable steps seen so far in the current plan
     steps: usize,
+    step_ids: BTreeSet<String>,
     /// Whether the parser is inside a `= parallel` block
     in_parallel: bool,
 }
@@ -59,6 +61,7 @@ impl Parser {
             lines,
             depth: 0,
             steps: 0,
+            step_ids: BTreeSet::new(),
             in_parallel: false,
         }
     }

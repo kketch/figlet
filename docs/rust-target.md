@@ -34,7 +34,7 @@ flowchart TD
 
 - Named records with required fields and unconstrained bool, int and str; explicit inputs and outputs; pure expressions, branches, joins and nested declared plan calls. The experimental `plan.name` call uses existing call grammar and is resolved only by this target. It is not yet a shared JS/TS language feature.
 - No arbitrary tool calls, approvals, retries, loops, matches, unions, optional fields, numerical refinements or interpolation. Unsupported constructs are rejected rather than silently lowered to weaker types. Integer runtime range, open-record interoperability and structural equivalence of different declared record names require separate design.
-- The graph is structured control flow with typed plan boundaries and expression references. Explicit typed data ports and data-flow edges are future work. Source-derived step IDs are not yet a durable edit/version identity.
+- The graph is structured control flow with typed plan boundaries and expression references. Explicit typed data ports and data-flow edges are future work. Source-derived implicit step IDs are not stable under edits; the experimental explicit annotations described below preserve IDs during graph round-trips but are not an execution-version identity.
 - Rust compilation rejects wrong arguments, return fields, branch conditions and paths lacking a return. No claim that all arbitrary Figlet documents compile or that this proves external service effects.
 - Current output is synchronous pure Rust functions, not a resumable state machine. Durability, external operation contracts, fault-injection conformance, Cloudflare Workflow generation and RustScript packaging remain separate milestones. Do not execute untrusted arbitrary Rust; only this constrained emitter is in scope.
 
@@ -56,3 +56,21 @@ flowchart TD
 | rust-script unchanged cached run | 13.3 ms | 11.4–15.4 |
 
 The first sample for check-rust was 528.8 ms and was excluded from the warm medians. Direct rustc and Cargo build figures exclude first binary launch; rust-script changed-script figure includes execution. The benchmark is reproducible with `python3 scripts/bench-rust-target.py --rust-script /path/to/rust-script`.
+
+## Experimental graph identity and validation follow-up
+
+The existing unannotated syntax still assigns positional `s1`, `s2`, … IDs in source order. The editable graph already owns durable IDs, so `figlet plan` now writes them back explicitly:
+
+```figlet
+@mode plan p
+@input bool
+@output bool
+if input
+  = @step(s2) return false
+else
+  = @step(s1) return true
+```
+
+The optional `@step(identifier)` immediately after `=` is an experimental, backward-compatible parser annotation. It is not a new effect or idempotency guarantee: it selects an existing AST step ID. Identifiers use the existing ASCII name grammar; every durable step (including nested branches and loops in ordinary source) must be unique within its plan. In mixed source, unannotated steps continue to receive their original ordinal ID counting *all* steps; colliding explicit or implicit IDs are refused, never silently renumbered. Canonical graph output explicitly annotates every durable step. This makes branch edits survive graph → Figlet → graph without moving effect identities to different nodes. Consumers with older parsers will need the updated parser for this annotated output; ordinary unannotated source still parses the same. A stable step ID is not a promise of compatibility across plan edits: the resumable runtime still fences the exact generated program version; no existing checkpoint may be resumed with a changed program.
+
+Graph validation now checks actual executable edges (`next`, `yes`, `no`) separately from structural `join` metadata. It rejects missing targets, cycles, dead nodes, overlapping structured blocks, and joins without a real continuation; nested branches may return early while a sibling reaches an outer continuation. Decompilation checks immutable same-block bindings, literal-reserved names and invalid identifiers, map key duplication and expression shape before either printer or Rust emitter proceeds; strings escape literal braces as well as ordinary JSON-style escapes. Edited schemas with invalid names and duplicate type fields and edited integers beyond Figlet's exact integer range fail closed. Empty/open map schemas are not silently compiled into closed Rust structs. All these restrictions apply to the experimental graph target; they do not narrow the existing general Figlet language checker. The graph remains structured control flow, not an arbitrary DAG or a second type checker. One-arm branch swaps that would produce an empty `if` body are explicitly refused. Named-record `let` inference, structural/open record compilation, fuller logical-operator compatibility, nested declaration/call namespace semantics, typed data ports and general CFG lowering remain future work.
