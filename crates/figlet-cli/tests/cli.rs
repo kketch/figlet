@@ -53,3 +53,23 @@ fn rust_target_checks_through_cli() {
     );
     assert!(String::from_utf8_lossy(&result.stdout).contains("rustc accepted"));
 }
+
+#[test]
+fn cf_workflow_target_emits_through_cli() {
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/rust-plan.figlet");
+    let result = std::process::Command::new(env!("CARGO_BIN_EXE_figlet"))
+        .arg("cf-workflow")
+        .arg(path)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&result.stdout);
+    assert!(stdout.contains("extends WorkflowEntrypoint"));
+    assert!(stdout.contains("Wf_choose"));
+    assert!(stdout.contains("Wf_evaluate"));
+}
