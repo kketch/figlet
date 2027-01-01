@@ -12,7 +12,7 @@ Commands:
   json <file>                          compile @mode data to JSON
   schema <file> [--type <Name>]        compile @mode schema to JSON Schema
   js <file>                            compile @mode plan and @mode ui to a JavaScript module
-  rust <file>                          emit experimental typed Rust plan source\n  check-rust <file>                    type-check generated Rust with rustc\n  plan <file>                          regenerate Figlet from the native plan graph\n  ast <file>                           print the syntax tree as JSON
+  rust <file>                          emit experimental typed Rust plan source\n  check-rust <file>                    type-check generated Rust with rustc\n  plan <file>                          regenerate Figlet from the native plan graph\n  cf-workflow <file>                   emit experimental Cloudflare Dynamic Workflows TypeScript\n  ast <file>                           print the syntax tree as JSON
   import <schema.json>                 turn a JSON Schema into @mode schema";
 
 fn main() -> ExitCode {
@@ -64,6 +64,11 @@ fn run(args: &[&str]) -> Result<String, String> {
             let graph = figlet_core::plan_graph::PlanGraph::from_document(&parse(path)?)
                 .map_err(|e| e.to_string())?;
             graph.to_figlet().map_err(|e| e.to_string())
+        }
+        ["cf-workflow", path] => {
+            let graph = figlet_core::plan_graph::PlanGraph::from_document(&parse(path)?)
+                .map_err(|e| e.to_string())?;
+            figlet_core::cf_workflows_target::to_cf_workflow(&graph).map_err(|e| e.to_string())
         }
         ["ast", path] => {
             let document = parse(path)?;

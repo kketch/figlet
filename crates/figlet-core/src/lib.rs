@@ -4,6 +4,7 @@
 //! them to JSON, JSON Schema and JavaScript.
 
 pub mod ast;
+pub mod cf_workflows_target;
 mod check;
 mod error;
 mod js;
