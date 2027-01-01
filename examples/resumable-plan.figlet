@@ -1,0 +1,19 @@
+@mode schema
+type Request = { label: str }
+type Decision = { accepted: bool, label: str }
+
+@mode plan confirm
+@input Request
+@output Decision
+= await_approval input.label as |approved|
+= return { accepted: approved, label: input.label }
+
+@mode plan choose
+@input Request
+@output Decision
+= let (plan.confirm input) as |first|
+if first.accepted
+  = let (plan.confirm input) as |second|
+  = return second
+else
+  = return first

@@ -35,6 +35,12 @@ pub enum GraphNode {
         bind: String,
         next: Option<NodeId>,
     },
+    Approval {
+        step: String,
+        prompt: Expr,
+        bind: String,
+        next: Option<NodeId>,
+    },
     Branch {
         test: Expr,
         yes: Option<NodeId>,
@@ -114,6 +120,21 @@ impl PlanGraph {
                 return Err(invalid("duplicate plan"));
             }
             p.statements()?;
+            let mut steps = BTreeSet::new();
+            for node in &p.nodes {
+                let step = match node {
+                    GraphNode::Call { step, .. }
+                    | GraphNode::Approval { step, .. }
+                    | GraphNode::Return { step, .. } => step,
+                    _ => continue,
+                };
+                if step.is_empty()
+                    || !step.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+                    || !steps.insert(step)
+                {
+                    return Err(invalid("invalid or duplicate durable step identity"));
+                }
+            }
         }
         fn visit<'a>(
             name: &'a str,
@@ -195,6 +216,12 @@ fn lower(
                 bind: bind.clone(),
                 next,
             },
+            StmtKind::Approval { id, prompt, bind } => GraphNode::Approval {
+                step: id.clone(),
+                prompt: prompt.clone(),
+                bind: bind.clone(),
+                next,
+            },
             StmtKind::If {
                 test,
                 then,
@@ -224,7 +251,7 @@ fn lower(
             _ => {
                 return Err(unsupported(
                     s.at,
-                    "first target supports let, if/else, named plan calls and value return only",
+                    "graph supports let, if/else, named plan calls, approval and value return only",
                 ));
             }
         };
@@ -279,6 +306,19 @@ impl GraphPlan {
                         tool: format!("plan.{plan}"),
                         args: Some(args.clone()),
                         bind: Some(bind.clone()),
+                    }
+                }
+                GraphNode::Approval {
+                    step,
+                    prompt,
+                    bind,
+                    next,
+                } => {
+                    at = *next;
+                    StmtKind::Approval {
+                        id: step.clone(),
+                        prompt: prompt.clone(),
+                        bind: bind.clone(),
                     }
                 }
                 GraphNode::Branch {
@@ -371,6 +411,10 @@ fn print_block(stmts: &[Stmt], depth: usize, out: &mut String) -> Result<()> {
             } => out.push_str(&format!(
                 "{pad}= let ({tool} {}) as |{bind}|\n",
                 print_expr(args)?
+            )),
+            StmtKind::Approval { prompt, bind, .. } => out.push_str(&format!(
+                "{pad}= await_approval {} as |{bind}|\n",
+                print_expr(prompt)?
             )),
             StmtKind::If {
                 test,

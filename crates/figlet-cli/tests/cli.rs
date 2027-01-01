@@ -53,3 +53,21 @@ fn rust_target_checks_through_cli() {
     );
     assert!(String::from_utf8_lossy(&result.stdout).contains("rustc accepted"));
 }
+
+#[test]
+fn rust_resumable_target_checks_through_cli() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/resumable-plan.figlet");
+    let result = std::process::Command::new(env!("CARGO_BIN_EXE_figlet"))
+        .arg("check-rust")
+        .arg(path)
+        .arg("--resumable")
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(String::from_utf8_lossy(&result.stdout).contains("rustc accepted the resumable plan"));
+}

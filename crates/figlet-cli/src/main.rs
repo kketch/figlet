@@ -12,7 +12,7 @@ Commands:
   json <file>                          compile @mode data to JSON
   schema <file> [--type <Name>]        compile @mode schema to JSON Schema
   js <file>                            compile @mode plan and @mode ui to a JavaScript module
-  rust <file>                          emit experimental typed Rust plan source\n  check-rust <file>                    type-check generated Rust with rustc\n  plan <file>                          regenerate Figlet from the native plan graph\n  ast <file>                           print the syntax tree as JSON
+  rust <file> [--resumable]            emit experimental typed Rust plan source\n  check-rust <file> [--resumable]       type-check generated Rust with rustc\n  plan <file>                          regenerate Figlet from the native plan graph\n  ast <file>                           print the syntax tree as JSON
   import <schema.json>                 turn a JSON Schema into @mode schema";
 
 fn main() -> ExitCode {
@@ -59,6 +59,18 @@ fn run(args: &[&str]) -> Result<String, String> {
             let source = figlet_core::rust_target::to_rust(&graph).map_err(|e| e.to_string())?;
             check_rust(&source)?;
             Ok(format!("{path}: rustc accepted the plan"))
+        }
+        ["rust", path, "--resumable"] | ["check-rust", path, "--resumable"] => {
+            let graph = figlet_core::plan_graph::PlanGraph::from_document(&parse(path)?)
+                .map_err(|e| e.to_string())?;
+            let source =
+                figlet_core::rust_target::to_resumable_rust(&graph).map_err(|e| e.to_string())?;
+            if args[0] == "check-rust" {
+                check_rust(&source)?;
+                Ok(format!("{path}: rustc accepted the resumable plan"))
+            } else {
+                Ok(source)
+            }
         }
         ["plan", path] => {
             let graph = figlet_core::plan_graph::PlanGraph::from_document(&parse(path)?)

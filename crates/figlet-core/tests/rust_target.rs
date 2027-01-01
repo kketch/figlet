@@ -157,7 +157,7 @@ fn recursive_plans_rejected() {
 #[test]
 fn unsupported_effect_rejected() {
     let p = parse("@mode plan p\n@input bool\n@output bool\n= await_approval \"Proceed?\" as |v|\n= return v\n").unwrap();
-    assert!(PlanGraph::from_document(&p).is_err());
+    assert!(to_rust(&PlanGraph::from_document(&p).unwrap()).is_err());
 }
 #[test]
 fn unsupported_constraints_not_silently_erased() {
@@ -194,4 +194,178 @@ fn main() {
         String::from_utf8_lossy(&result.stderr)
     );
     assert!(executed.unwrap().status.success());
+}
+
+const RESUME: &str = include_str!("../../../examples/resumable-plan.figlet");
+
+fn build_exe(dir: &Temp, code: &str, name: &str) -> PathBuf {
+    let source = dir.0.join(format!("{name}.rs"));
+    let binary = dir.0.join(name);
+    fs::write(&source, code).unwrap();
+    let result = Command::new(std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into()))
+        .args(["--edition=2024", "-o"])
+        .arg(&binary)
+        .arg(source)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    binary
+}
+fn exec_at(bin: &PathBuf, args: &[&str]) -> Output {
+    Command::new(bin).args(args).output().unwrap()
+}
+
+const DRIVER: &str = r#"
+fn save(path:&str, checkpoint:&Checkpoint) {
+    use std::io::Write;
+    let temporary=format!("{path}.next");
+    let mut file=std::fs::File::create(&temporary).unwrap();
+    file.write_all(&checkpoint.to_bytes().unwrap()).unwrap();
+    file.sync_all().unwrap();
+    std::fs::rename(temporary,path).unwrap();
+    std::fs::File::open(std::path::Path::new(path).parent().unwrap()).unwrap().sync_all().unwrap();
+}
+fn main() {
+    let args:Vec<String>=std::env::args().collect();
+    let path=&args[1];
+    let mut c = if args[2]=="start" {
+        start_choose("run-A".to_owned(),T_Request{f_label:"Proceed?".into()}).unwrap()
+    } else {
+        match Checkpoint::from_bytes(&std::fs::read(path).unwrap()) {
+            Ok(c)=>c,
+            Err(e)=>{eprintln!("{e:?}");std::process::exit(2)}
+        }
+    };
+    if args[2]=="yes" || args[2]=="no" || args[2]=="answer-only" {
+        let request=c.pending().unwrap();
+        let value=args[2]!="no";
+        let mut wrong=request.clone();wrong.run_id="other".into();
+        assert_eq!(c.answer(&wrong,value),Err(StateError::WrongApproval));
+        wrong=request.clone();wrong.prompt="wrong".into();
+        assert_eq!(c.answer(&wrong,value),Err(StateError::WrongApproval));
+        c.answer(&request,value).unwrap();
+        c.answer(&request,value).unwrap();
+        assert_eq!(c.answer(&request,!value),Err(StateError::ConflictingAnswer));
+        if args[2]=="answer-only" { save(path,&c); std::process::exit(42); }
+    }
+    let outcome=advance_choose(&mut c).unwrap();
+    if args[2]=="crash-after-advance" { std::process::exit(43); }
+    save(path,&c);
+    match outcome {
+        Run::Waiting(r)=>println!("WAIT {}",r.step),
+        Run::Done(d)=>println!("DONE {} {}",d.f_accepted,d.f_label),
+    }
+}
+"#;
+#[test]
+fn approval_resume_across_processes_and_version_fence() {
+    use figlet_core::rust_target::to_resumable_rust;
+    let dir = Temp::new();
+    let cfg = dir.0.join("checkpoint.bin");
+    let file = cfg.to_str().unwrap();
+    let graph = graph(RESUME);
+    let canonical = graph.to_figlet().unwrap();
+    assert_eq!(
+        to_resumable_rust(&graph).unwrap(),
+        to_resumable_rust(&super_graph(&canonical)).unwrap()
+    );
+    let code = to_resumable_rust(&graph).unwrap() + DRIVER;
+    let binary = build_exe(&dir, &code, "original");
+    let start = exec_at(&binary, &[file, "start"]);
+    assert!(
+        start.status.success(),
+        "{}",
+        String::from_utf8_lossy(&start.stderr)
+    );
+    let first = String::from_utf8(start.stdout).unwrap();
+    assert!(first.starts_with("WAIT "));
+    // A real process exit and restart on the exact same executable.
+    let repeat = exec_at(&binary, &[file, "poll"]);
+    assert!(repeat.status.success());
+    assert_eq!(first, String::from_utf8(repeat.stdout).unwrap());
+    let edited = RESUME.replace(
+        "= await_approval input.label",
+        "= await_approval \"Changed offer\"",
+    );
+    let changed = build_exe(
+        &dir,
+        &(to_resumable_rust(&super_graph(&edited)).unwrap() + DRIVER),
+        "changed",
+    );
+    let mismatch = exec_at(&changed, &[file, "poll"]);
+    assert_eq!(mismatch.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&mismatch.stderr).contains("WrongVersion"));
+    let saved = exec_at(&binary, &[file, "answer-only"]);
+    assert_eq!(saved.status.code(), Some(42));
+    let before = fs::read(&cfg).unwrap();
+    let interrupted = exec_at(&binary, &[file, "crash-after-advance"]);
+    assert_eq!(interrupted.status.code(), Some(43));
+    assert_eq!(fs::read(&cfg).unwrap(), before);
+    let next = exec_at(&binary, &[file, "poll"]);
+    assert!(
+        next.status.success(),
+        "{}",
+        String::from_utf8_lossy(&next.stderr)
+    );
+    let second = String::from_utf8(next.stdout).unwrap();
+    assert!(second.starts_with("WAIT "));
+    assert_ne!(
+        first, second,
+        "distinct nested call sites need distinct approval identities"
+    );
+    let end = exec_at(&binary, &[file, "no"]);
+    assert!(
+        end.status.success(),
+        "{}",
+        String::from_utf8_lossy(&end.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&end.stdout).trim(),
+        "DONE false Proceed?"
+    );
+    let after = exec_at(&binary, &[file, "poll"]);
+    assert!(after.status.success());
+    assert_eq!(end.stdout, after.stdout);
+    let raw = fs::read(&cfg).unwrap();
+    assert!(raw.starts_with(b"FIGR1"));
+    fs::write(&cfg, &raw[..raw.len() - 1]).unwrap();
+    let truncated = exec_at(&binary, &[file, "poll"]);
+    assert_eq!(truncated.status.code(), Some(2));
+}
+fn super_graph(s: &str) -> PlanGraph {
+    graph(s)
+}
+
+#[test]
+fn approval_input_is_checked_by_rust() {
+    use figlet_core::rust_target::to_resumable_rust;
+    let g = graph(&RESUME.replace("= await_approval input.label", "= await_approval true"));
+    let (result, _) = compile(&to_resumable_rust(&g).unwrap(), false);
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("mismatched types"));
+}
+#[test]
+fn aliasing_approval_steps_is_rejected() {
+    let mut g = graph(RESUME);
+    let approval = g.plans[0]
+        .nodes
+        .iter()
+        .find_map(|n| match n {
+            GraphNode::Approval { step, .. } => Some(step.clone()),
+            _ => None,
+        })
+        .unwrap();
+    let ret = g.plans[0]
+        .nodes
+        .iter_mut()
+        .find(|n| matches!(n, GraphNode::Return { .. }))
+        .unwrap();
+    if let GraphNode::Return { step, .. } = ret {
+        *step = approval;
+    }
+    assert!(g.validate().is_err());
 }
