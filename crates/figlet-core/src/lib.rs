@@ -5,6 +5,7 @@
 
 pub mod ast;
 mod check;
+pub mod continuation_target;
 mod error;
 mod js;
 mod json_schema;

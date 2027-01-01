@@ -593,3 +593,242 @@ fn edited_identifiers_numbers_and_open_maps_fail_closed() {
     );
     assert!(to_rust(&g).unwrap_err().message.contains("open map"));
 }
+
+const CONTINUATION: &str = include_str!("../../../examples/continuation-plan.figlet");
+
+const CONTINUATION_DRIVER: &str = r#"
+fn save(path:&str, checkpoint:&Checkpoint) {
+    use std::io::Write;
+    let temporary=format!("{path}.next");
+    let mut file=std::fs::File::create(&temporary).unwrap();
+    file.write_all(&checkpoint.to_bytes().unwrap()).unwrap();
+    file.sync_all().unwrap();
+    std::fs::rename(temporary,path).unwrap();
+    std::fs::File::open(std::path::Path::new(path).parent().unwrap()).unwrap().sync_all().unwrap();
+}
+fn main() {
+    let args:Vec<String>=std::env::args().collect();
+    let path=&args[1];
+    let action=&args[2];
+    let mut c=if action=="start" {
+        start_choose("run-A".into(),T_Request{f_allowed:true,f_label:"Proceed?".into()}).unwrap()
+    } else {
+        match Checkpoint::from_bytes(&std::fs::read(path).unwrap()) {
+            Ok(v)=>v,Err(e)=>{ eprintln!("{e:?}");std::process::exit(2) }
+        }
+    };
+    if action=="answer-only" || action=="yes" || action=="no" {
+        let req=c.pending().unwrap();
+        let before=c.to_bytes().unwrap();
+        let count=c.executed_nodes();
+        let mut wrong=req.clone(); wrong.run_id="other".into();
+        assert_eq!(c.answer(&wrong,true),Err(StateError::WrongApproval));
+        wrong=req.clone(); wrong.step="choose/ghost".into();
+        assert_eq!(c.answer(&wrong,true),Err(StateError::WrongApproval));
+        wrong=req.clone(); wrong.prompt="other".into();
+        assert_eq!(c.answer(&wrong,true),Err(StateError::WrongApproval));
+        wrong=req.clone(); wrong.plan="other".into();
+        assert_eq!(c.answer(&wrong,true),Err(StateError::WrongApproval));
+        if req.step=="choose/second" {
+            // The prior receipt survived a process restart. It is accepted as
+            // a no-op while the second receipt is pending, not reexecuted.
+            let mut old=req.clone(); old.step="choose/first".into();
+            c.answer(&old,true).unwrap();
+            assert_eq!(c.answer(&old,false),Err(StateError::ConflictingAnswer));
+            assert_eq!(c.to_bytes().unwrap(),before);
+        }
+        wrong=req.clone(); wrong.version="other artifact".into();
+        assert_eq!(c.answer(&wrong,true),Err(StateError::WrongApproval));
+        assert_eq!(c.to_bytes().unwrap(),before);
+        let accepted=action!="no";
+        c.answer(&req,accepted).unwrap();
+        assert_eq!(c.executed_nodes(),count);
+        let answered=c.to_bytes().unwrap();
+        c.answer(&req,accepted).unwrap();
+        assert_eq!(c.to_bytes().unwrap(),answered);
+        assert_eq!(c.answer(&req,!accepted),Err(StateError::ConflictingAnswer));
+        assert_eq!(c.to_bytes().unwrap(),answered);
+        if action=="answer-only" {save(path,&c); std::process::exit(42)}
+    }
+    let outcome=advance_choose(&mut c).unwrap();
+    if action=="crash-after-advance" {std::process::exit(43)}
+    save(path,&c);
+    match outcome {
+        Run::Waiting(req)=>println!("WAIT {} {}",req.step,c.executed_nodes()),
+        Run::Done(d)=>println!("DONE {} {} {}",d.f_accepted,d.f_label,c.executed_nodes()),
+    }
+}
+"#;
+
+#[test]
+fn typed_continuation_resume_skips_preceding_nodes_and_fences_receipts_and_versions() {
+    use figlet_core::continuation_target::to_continuation_rust;
+    let dir = Temp::new();
+    let path = dir.0.join("continuation.bin");
+    let file = path.to_str().unwrap();
+    let g = graph(CONTINUATION);
+    let emitted = to_continuation_rust(&g).unwrap();
+    assert!(emitted.contains("enum State"));
+    assert!(emitted.contains("State::Wait"));
+    assert!(!emitted.contains("struct Replay"));
+    assert_eq!(
+        emitted,
+        to_continuation_rust(&graph(&g.to_figlet().unwrap())).unwrap()
+    );
+    let bin = build_exe(&dir, &(emitted + CONTINUATION_DRIVER), "continuation");
+    let expect = |action: &str, line: &str| {
+        let ran = exec_at(&bin, &[file, action]);
+        assert!(
+            ran.status.success(),
+            "{}",
+            String::from_utf8_lossy(&ran.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&ran.stdout).trim(), line);
+    };
+    // First suspend visits two lets and one approval. Repeated polling must not
+    // execute any of those again, even across operating-system processes.
+    expect("start", "WAIT choose/first 3");
+    expect("poll", "WAIT choose/first 3");
+    let old = to_continuation_rust(&graph(
+        &CONTINUATION.replace("let gate = input.allowed", "let gate = false"),
+    ))
+    .unwrap();
+    let changed = build_exe(&dir, &(old + CONTINUATION_DRIVER), "changed-continuation");
+    let mismatch = exec_at(&changed, &[file, "poll"]);
+    assert_eq!(mismatch.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&mismatch.stderr).contains("WrongVersion"));
+    let answer = exec_at(&bin, &[file, "answer-only"]);
+    assert_eq!(
+        answer.status.code(),
+        Some(42),
+        "{}",
+        String::from_utf8_lossy(&answer.stderr)
+    );
+    let saved = fs::read(&path).unwrap();
+    let crash = exec_at(&bin, &[file, "crash-after-advance"]);
+    assert_eq!(crash.status.code(), Some(43));
+    assert_eq!(fs::read(&path).unwrap(), saved);
+    // Only the branch node, local let and second approval execute now. The
+    // accepted first receipt is not looked up to recompute the initial prefix.
+    expect("poll", "WAIT choose/second 6");
+    expect("poll", "WAIT choose/second 6");
+    expect("no", "DONE false Proceed? 7");
+    expect("poll", "DONE false Proceed? 7");
+    let raw = fs::read(&path).unwrap();
+    assert!(raw.starts_with(b"FIGC1"));
+    fs::write(&path, &raw[..raw.len() - 1]).unwrap();
+    assert_eq!(exec_at(&bin, &[file, "poll"]).status.code(), Some(2));
+}
+
+#[test]
+fn continuation_and_replay_have_equivalent_outcomes_on_every_fixture_branch() {
+    use figlet_core::continuation_target::to_continuation_rust;
+    use figlet_core::rust_target::to_resumable_rust;
+    let g = graph(CONTINUATION);
+    let code = format!(
+        "mod replay {{\n{}\n}}\nmod direct {{\n{}\n}}\n",
+        to_resumable_rust(&g).unwrap(),
+        to_continuation_rust(&g).unwrap()
+    ) + r#"
+fn main(){
+    for allowed in [false,true] {
+        for first in [false,true] {
+            for second in [false,true] {
+                let mut a=replay::start_choose("run".into(),replay::T_Request{f_allowed:allowed,f_label:"foo".into()}).unwrap();
+                let mut b=direct::start_choose("run".into(),direct::T_Request{f_allowed:allowed,f_label:"foo".into()}).unwrap();
+                for answer in [first,second] {
+                    match (replay::advance_choose(&mut a).unwrap(),direct::advance_choose(&mut b).unwrap()) {
+                        (replay::Run::Waiting(x),direct::Run::Waiting(y))=>{
+                            assert_eq!((x.step.as_str(),x.prompt.as_str()),(y.step.as_str(),y.prompt.as_str()));
+                            a.answer(&x,answer).unwrap(); b.answer(&y,answer).unwrap();
+                            b=direct::Checkpoint::from_bytes(&b.to_bytes().unwrap()).unwrap();
+                        },
+                        (replay::Run::Done(_),direct::Run::Done(_))=>break,
+                        other=>panic!("different outcomes {other:?}"),
+                    }
+                }
+                match (replay::advance_choose(&mut a).unwrap(),direct::advance_choose(&mut b).unwrap()) {
+                    (replay::Run::Done(x),direct::Run::Done(y))=>{
+                        assert_eq!((x.f_accepted,x.f_label),(y.f_accepted,y.f_label));
+                        assert_eq!(y.f_accepted,allowed&&first&&second);
+                        assert_eq!(b.executed_nodes(),if allowed&&first{7}else{5});
+                    },
+                    other=>panic!("expected same completion {other:?}"),
+                }
+            }
+        }
+    }
+}
+"#;
+    let (result, executed) = compile(&code, true);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(executed.unwrap().status.success());
+}
+
+#[test]
+fn continuation_refuses_unsupported_graphs_and_rust_rejects_wrong_types() {
+    use figlet_core::continuation_target::to_continuation_rust;
+    assert!(to_continuation_rust(&graph(RESUME)).is_err());
+    let incomplete = "@mode plan p\n@input bool\n@output bool\nif input\n  = return true\n";
+    assert!(
+        to_continuation_rust(&graph(incomplete))
+            .unwrap_err()
+            .message
+            .contains("every continuation path")
+    );
+    let shadow = "@mode plan p\n@input bool\n@output bool\nlet x = input\nif input\n  let x = false\n  = return x\n= return x\n";
+    assert!(
+        to_continuation_rust(&graph(shadow))
+            .unwrap_err()
+            .message
+            .contains("unique binding names")
+    );
+    for source in [
+        CONTINUATION.replace("await_approval label", "await_approval gate"),
+        CONTINUATION.replace("if (and gate a)", "if label"),
+        CONTINUATION.replace("accepted: b, label:", "accepted: label, label:"),
+    ] {
+        let code = to_continuation_rust(&graph(&source)).unwrap();
+        let (result, _) = compile(&code, false);
+        assert!(
+            !result.status.success(),
+            "Rust accepted wrong type in {source}"
+        );
+        assert!(String::from_utf8_lossy(&result.stderr).contains("mismatched types"));
+    }
+}
+
+#[test]
+fn continuation_join_drops_branch_local_bindings_and_skips_unselected_wait() {
+    use figlet_core::continuation_target::to_continuation_rust;
+    let source = "@mode plan p\n@input bool\n@output bool\nlet gate = input\nif gate\n  let local = \"Approve?\"\n  = @step(wait) await_approval local as |answer|\n= @step(done) return gate\n";
+    let g = graph(source);
+    let code = to_continuation_rust(&g).unwrap()
+        + r#"
+fn main() {
+    let mut c=start_p("A".into(),false).unwrap();
+    assert_eq!(advance_p(&mut c).unwrap(),Run::Done(false));
+    assert_eq!(c.executed_nodes(),3);
+    let mut c=start_p("B".into(),true).unwrap();
+    let Run::Waiting(req)=advance_p(&mut c).unwrap() else { panic!("expected approval") };
+    assert_eq!(req.step,"p/wait");
+    assert_eq!(c.executed_nodes(),4);
+    c.answer(&req,false).unwrap();
+    let mut c=Checkpoint::from_bytes(&c.to_bytes().unwrap()).unwrap();
+    // Branch-local bindings are absent from the outer join's typed variant.
+    assert_eq!(advance_p(&mut c).unwrap(),Run::Done(true));
+    assert_eq!(c.executed_nodes(),5);
+}
+"#;
+    let (result, executed) = compile(&code, true);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(executed.unwrap().status.success());
+}

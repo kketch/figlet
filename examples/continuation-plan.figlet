@@ -1,0 +1,16 @@
+@mode schema
+type Request = { allowed: bool, label: str }
+type Decision = { accepted: bool, label: str }
+
+@mode plan choose
+@input Request
+@output Decision
+let label = input.label
+let gate = input.allowed
+= @step(first) await_approval label as |a|
+if (and gate a)
+  let branch_label = label
+  = @step(second) await_approval branch_label as |b|
+  = @step(accepted) return { accepted: b, label: branch_label }
+else
+  = @step(rejected) return { accepted: false, label: label }

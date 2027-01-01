@@ -5,18 +5,18 @@ use crate::plan_graph::PlanGraph;
 use crate::{Error, Result};
 use std::collections::{BTreeMap, BTreeSet};
 
-fn err(at: Pos, message: impl Into<String>) -> Error {
+pub(crate) fn err(at: Pos, message: impl Into<String>) -> Error {
     Error::new("rust-target-unsupported", message, at)
 }
 
-fn ident(prefix: &str, name: &str, at: Pos) -> Result<String> {
+pub(crate) fn ident(prefix: &str, name: &str, at: Pos) -> Result<String> {
     if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
         return Err(err(at, format!("identifier not supported: {name}")));
     }
     Ok(format!("{prefix}{name}"))
 }
 
-fn ty(t: &Type) -> Result<String> {
+pub(crate) fn ty(t: &Type) -> Result<String> {
     Ok(match t {
         Type::Prim { name, constraints } if constraints.is_empty() => match name {
             Prim::Int => "i64".into(),
@@ -58,49 +58,7 @@ fn emit(graph: &PlanGraph, resumable: bool) -> Result<String> {
         plans.insert(p.name.as_str(), &p.input);
     }
     for d in &graph.types {
-        let name = ident("T_", &d.name, d.at)?;
-        let Type::Object { fields } = &d.ty else {
-            return Err(err(d.at, "only named record declarations supported"));
-        };
-        if fields.is_empty() {
-            return Err(err(
-                d.at,
-                "open map schemas cannot be lowered to closed Rust structs",
-            ));
-        }
-        out.push_str(&format!(
-            "#[derive(Clone, Debug, PartialEq, Eq)]\npub struct {name} {{\n"
-        ));
-        let mut seen = BTreeSet::new();
-        for f in fields {
-            if f.optional {
-                return Err(err(d.at, "optional fields unsupported"));
-            }
-            if !seen.insert(&f.name) {
-                return Err(err(d.at, "duplicate field"));
-            }
-            out.push_str(&format!(
-                "    pub {}: {},\n",
-                ident("f_", &f.name, d.at)?,
-                ty(&f.ty)?
-            ));
-        }
-        out.push_str("}\n");
-        if resumable {
-            out.push_str(&format!("impl Codec for {name} {{\n fn encode(&self, out:&mut Vec<u8>)->Result<(),StateError>{{\n"));
-            for f in fields {
-                let field = ident("f_", &f.name, d.at)?;
-                out.push_str(&format!("self.{field}.encode(out)?;\n"));
-            }
-            out.push_str(
-                "Ok(()) }\n fn decode(input:&mut &[u8])->Result<Self,StateError>{ Ok(Self {\n",
-            );
-            for f in fields {
-                let field = ident("f_", &f.name, d.at)?;
-                out.push_str(&format!("{field}: Codec::decode(input)?,\n"));
-            }
-            out.push_str("}) } }\n");
-        }
+        emit_record(d, resumable, &mut out)?;
     }
     for p in &graph.plans {
         let fun = ident("p_", &p.name, Pos(1, 1))?;
@@ -131,7 +89,11 @@ fn emit(graph: &PlanGraph, resumable: bool) -> Result<String> {
         }
     }
     if resumable {
-        let runtime = include_str!("checkpoint_runtime.inc");
+        let runtime = concat!(
+            include_str!("checkpoint_header.inc"),
+            include_str!("checkpoint_codec.inc"),
+            include_str!("checkpoint_runtime.inc")
+        );
         // Exact generated semantic code, including runtime, is the version fence.
         // No hash collision or extra dependency. A production artifact store can use SHA-256.
         let version = format!("figlet-replay-v1\n{out}\n{runtime}");
@@ -141,8 +103,55 @@ fn emit(graph: &PlanGraph, resumable: bool) -> Result<String> {
     Ok(out)
 }
 
-type Types<'a> = BTreeMap<&'a str, &'a Type>;
-fn expr(e: &Expr, expected: Option<&Type>, decls: &Types<'_>) -> Result<String> {
+pub(crate) fn emit_record(d: &TypeDecl, resumable: bool, out: &mut String) -> Result<()> {
+    let name = ident("T_", &d.name, d.at)?;
+    let Type::Object { fields } = &d.ty else {
+        return Err(err(d.at, "only named record declarations supported"));
+    };
+    if fields.is_empty() {
+        return Err(err(
+            d.at,
+            "open map schemas cannot be lowered to closed Rust structs",
+        ));
+    }
+    out.push_str(&format!(
+        "#[derive(Clone, Debug, PartialEq, Eq)]\npub struct {name} {{\n"
+    ));
+    let mut seen = BTreeSet::new();
+    for f in fields {
+        if f.optional {
+            return Err(err(d.at, "optional fields unsupported"));
+        }
+        if !seen.insert(&f.name) {
+            return Err(err(d.at, "duplicate field"));
+        }
+        out.push_str(&format!(
+            "    pub {}: {},\n",
+            ident("f_", &f.name, d.at)?,
+            ty(&f.ty)?
+        ));
+    }
+    out.push_str("}\n");
+    if resumable {
+        out.push_str(&format!("impl Codec for {name} {{\n fn encode(&self, out:&mut Vec<u8>)->Result<(),StateError>{{\n"));
+        for f in fields {
+            let field = ident("f_", &f.name, d.at)?;
+            out.push_str(&format!("self.{field}.encode(out)?;\n"));
+        }
+        out.push_str(
+            "Ok(()) }\n fn decode(input:&mut &[u8])->Result<Self,StateError>{ Ok(Self {\n",
+        );
+        for f in fields {
+            let field = ident("f_", &f.name, d.at)?;
+            out.push_str(&format!("{field}: Codec::decode(input)?,\n"));
+        }
+        out.push_str("}) } }\n");
+    }
+    Ok(())
+}
+
+pub(crate) type Types<'a> = BTreeMap<&'a str, &'a Type>;
+pub(crate) fn expr(e: &Expr, expected: Option<&Type>, decls: &Types<'_>) -> Result<String> {
     Ok(match &e.kind {
         ExprKind::Literal { value } if value.is_boolean() => value.to_string(),
         ExprKind::Literal { value } if value.is_i64() => format!("{}i64", value.as_i64().unwrap()),

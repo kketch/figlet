@@ -114,3 +114,14 @@ fn plan_cli_output_reparses_and_preserves_step_ids() {
             .contains("accepted the resumable plan")
     );
 }
+
+#[test]
+fn typed_continuation_checks_through_cli() {
+    figlet(&[
+        "check-rust",
+        "examples/continuation-plan.figlet",
+        "--continuation",
+    ])
+    .success()
+    .stdout("examples/continuation-plan.figlet: rustc accepted the typed continuation plan\n");
+}

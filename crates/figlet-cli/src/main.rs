@@ -1,7 +1,6 @@
 use figlet_core::{Tool, Tools, ast::Document};
 use serde_json::Value;
-use std::io::Write;
-use std::process::{Command, ExitCode, Stdio};
+use std::process::{Command, ExitCode};
 use std::{env, fs};
 
 const USAGE: &str = "\
@@ -12,7 +11,7 @@ Commands:
   json <file>                          compile @mode data to JSON
   schema <file> [--type <Name>]        compile @mode schema to JSON Schema
   js <file>                            compile @mode plan and @mode ui to a JavaScript module
-  rust <file> [--resumable]            emit experimental typed Rust plan source\n  check-rust <file> [--resumable]       type-check generated Rust with rustc\n  plan <file>                          regenerate Figlet from the native plan graph\n  ast <file>                           print the syntax tree as JSON
+  rust <file> [--resumable|--continuation]  emit experimental typed Rust plan source\n  check-rust <file> [--resumable|--continuation]  type-check generated Rust with rustc\n  plan <file>                          regenerate Figlet from the native plan graph\n  ast <file>                           print the syntax tree as JSON
   import <schema.json>                 turn a JSON Schema into @mode schema";
 
 fn main() -> ExitCode {
@@ -68,6 +67,20 @@ fn run(args: &[&str]) -> Result<String, String> {
             if args[0] == "check-rust" {
                 check_rust(&source)?;
                 Ok(format!("{path}: rustc accepted the resumable plan"))
+            } else {
+                Ok(source)
+            }
+        }
+        ["rust", path, "--continuation"] | ["check-rust", path, "--continuation"] => {
+            let graph = figlet_core::plan_graph::PlanGraph::from_document(&parse(path)?)
+                .map_err(|e| e.to_string())?;
+            let source = figlet_core::continuation_target::to_continuation_rust(&graph)
+                .map_err(|e| e.to_string())?;
+            if args[0] == "check-rust" {
+                check_rust(&source)?;
+                Ok(format!(
+                    "{path}: rustc accepted the typed continuation plan"
+                ))
             } else {
                 Ok(source)
             }
@@ -168,7 +181,9 @@ fn check_rust(source: &str) -> Result<(), String> {
     fs::create_dir(&dir).map_err(|e| e.to_string())?;
     let result = (|| {
         let rustc = env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
-        let mut child = Command::new(rustc)
+        let src = dir.join("plan.rs");
+        fs::write(&src, source).map_err(|e| e.to_string())?;
+        let output = Command::new(rustc)
             .args([
                 "--edition=2024",
                 "--crate-name=figlet_checked",
@@ -177,22 +192,12 @@ fn check_rust(source: &str) -> Result<(), String> {
                 "-o",
             ])
             .arg(dir.join("plan.rmeta"))
-            .arg("-")
-            .stdin(Stdio::piped())
-            .stderr(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
+            .arg(src)
+            .output()
             .map_err(|e| e.to_string())?;
-        let write = child
-            .stdin
-            .take()
-            .ok_or("rustc stdin unavailable")?
-            .write_all(source.as_bytes());
-        let output = child.wait_with_output().map_err(|e| e.to_string())?;
         if !output.status.success() {
             return Err(String::from_utf8_lossy(&output.stderr).into_owned());
         }
-        write.map_err(|e| e.to_string())?;
         Ok(())
     })();
     let _ = fs::remove_dir_all(&dir);
