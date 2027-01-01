@@ -1,6 +1,7 @@
 use figlet_core::{Tool, Tools, ast::Document};
 use serde_json::Value;
-use std::process::ExitCode;
+use std::io::Write;
+use std::process::{Command, ExitCode, Stdio};
 use std::{env, fs};
 
 const USAGE: &str = "\
@@ -11,7 +12,7 @@ Commands:
   json <file>                          compile @mode data to JSON
   schema <file> [--type <Name>]        compile @mode schema to JSON Schema
   js <file>                            compile @mode plan and @mode ui to a JavaScript module
-  ast <file>                           print the syntax tree as JSON
+  rust <file>                          emit experimental typed Rust plan source\n  check-rust <file>                    type-check generated Rust with rustc\n  plan <file>                          regenerate Figlet from the native plan graph\n  ast <file>                           print the syntax tree as JSON
   import <schema.json>                 turn a JSON Schema into @mode schema";
 
 fn main() -> ExitCode {
@@ -46,6 +47,23 @@ fn run(args: &[&str]) -> Result<String, String> {
         ["js", path] => {
             check(path, None)?;
             Ok(figlet_core::to_js(&parse(path)?).trim_end().into())
+        }
+        ["rust", path] => {
+            let graph = figlet_core::plan_graph::PlanGraph::from_document(&parse(path)?)
+                .map_err(|e| e.to_string())?;
+            figlet_core::rust_target::to_rust(&graph).map_err(|e| e.to_string())
+        }
+        ["check-rust", path] => {
+            let graph = figlet_core::plan_graph::PlanGraph::from_document(&parse(path)?)
+                .map_err(|e| e.to_string())?;
+            let source = figlet_core::rust_target::to_rust(&graph).map_err(|e| e.to_string())?;
+            check_rust(&source)?;
+            Ok(format!("{path}: rustc accepted the plan"))
+        }
+        ["plan", path] => {
+            let graph = figlet_core::plan_graph::PlanGraph::from_document(&parse(path)?)
+                .map_err(|e| e.to_string())?;
+            graph.to_figlet().map_err(|e| e.to_string())
         }
         ["ast", path] => {
             let document = parse(path)?;
@@ -124,4 +142,47 @@ fn read_tools(path: &str) -> Result<Tools, String> {
 
 fn pretty(value: &Value) -> String {
     format!("{value:#}")
+}
+
+fn check_rust(source: &str) -> Result<(), String> {
+    let dir = env::temp_dir().join(format!(
+        "figlet-check-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|e| e.to_string())?
+            .as_nanos()
+    ));
+    fs::create_dir(&dir).map_err(|e| e.to_string())?;
+    let result = (|| {
+        let rustc = env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
+        let mut child = Command::new(rustc)
+            .args([
+                "--edition=2024",
+                "--crate-name=figlet_checked",
+                "--crate-type=lib",
+                "--emit=metadata",
+                "-o",
+            ])
+            .arg(dir.join("plan.rmeta"))
+            .arg("-")
+            .stdin(Stdio::piped())
+            .stderr(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        let write = child
+            .stdin
+            .take()
+            .ok_or("rustc stdin unavailable")?
+            .write_all(source.as_bytes());
+        let output = child.wait_with_output().map_err(|e| e.to_string())?;
+        if !output.status.success() {
+            return Err(String::from_utf8_lossy(&output.stderr).into_owned());
+        }
+        write.map_err(|e| e.to_string())?;
+        Ok(())
+    })();
+    let _ = fs::remove_dir_all(&dir);
+    result
 }

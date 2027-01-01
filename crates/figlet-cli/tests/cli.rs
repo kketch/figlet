@@ -36,3 +36,20 @@ fn usage_is_shown_for_unknown_commands() {
     figlet(&["compile"]).failure();
     figlet(&["--help"]).success();
 }
+
+#[test]
+fn rust_target_checks_through_cli() {
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/rust-plan.figlet");
+    let result = std::process::Command::new(env!("CARGO_BIN_EXE_figlet"))
+        .arg("check-rust")
+        .arg(path)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(String::from_utf8_lossy(&result.stdout).contains("rustc accepted"));
+}

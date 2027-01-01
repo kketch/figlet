@@ -9,6 +9,8 @@ mod error;
 mod js;
 mod json_schema;
 mod parser;
+pub mod plan_graph;
+pub mod rust_target;
 
 pub use check::{Tool, Tools, check};
 pub use error::{Error, Result};

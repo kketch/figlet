@@ -1,0 +1,19 @@
+@mode schema
+type Request = { available: bool, label: str }
+type Decision = { accepted: bool, label: str }
+
+@mode plan evaluate
+@input Request
+@output Decision
+if input.available
+  = return { accepted: true, label: input.label }
+else
+  = return { accepted: false, label: input.label }
+
+@mode plan choose
+@input Request
+@output Decision
+= let (plan.evaluate input) as |decision|
+if decision.accepted
+  let observed = decision.label
+= return decision
